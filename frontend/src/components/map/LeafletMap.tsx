@@ -5,12 +5,19 @@ import type { MapResponse, PlotPlan } from '../../api/client'
 import { useI18n } from '../../i18n'
 import { TIER_COLORS } from '../../utils/format'
 
+export type MapMode = 'view' | 'set_borewell' | 'draw_field'
+
 interface LeafletMapProps {
   mapData: MapResponse
   planPlots: PlotPlan[]
   selectedPlotId: string | null
   activeReceivingId: string | null
+  mode?: MapMode
+  draftVertices?: [number, number][] // [lng, lat]
   onSelectPlot: (id: string) => void
+  onPickBorewell?: (lat: number, lng: number) => void
+  onAddDrawVertex?: (lng: number, lat: number) => void
+  onFinishDraw?: () => void
 }
 
 const TIER_DASH: Record<PlotPlan['tier'], string | undefined> = {
@@ -32,13 +39,19 @@ export function LeafletMap({
   planPlots,
   selectedPlotId,
   activeReceivingId,
+  mode = 'view',
+  draftVertices = [],
   onSelectPlot,
+  onPickBorewell,
+  onAddDrawVertex,
+  onFinishDraw,
 }: LeafletMapProps) {
   const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const tileLayerRef = useRef<L.TileLayer | null>(null)
   const overlayGroupRef = useRef<L.LayerGroup | null>(null)
+  const drawGroupRef = useRef<L.LayerGroup | null>(null)
   const fittedRef = useRef(false)
 
   const [isOffline, setIsOffline] = useState<boolean>(() => !navigator.onLine)
@@ -56,9 +69,11 @@ export function LeafletMap({
     })
     L.control.scale({ imperial: false, metric: true }).addTo(map)
     const overlays = L.layerGroup().addTo(map)
+    const drawLayer = L.layerGroup().addTo(map)
 
     mapRef.current = map
     overlayGroupRef.current = overlays
+    drawGroupRef.current = drawLayer
     fittedRef.current = false
 
     return () => {
@@ -66,6 +81,7 @@ export function LeafletMap({
       mapRef.current = null
       tileLayerRef.current = null
       overlayGroupRef.current = null
+      drawGroupRef.current = null
     }
   }, [])
 
@@ -190,7 +206,12 @@ export function LeafletMap({
         direction: 'center',
         className: 'plot-label-tooltip',
       })
-      poly.on('click', () => onSelectPlot(p.id))
+      poly.on('click', (e) => {
+        if (mode === 'view') {
+          L.DomEvent.stopPropagation(e)
+          onSelectPlot(p.id)
+        }
+      })
       poly.addTo(group)
     })
 
@@ -209,7 +230,62 @@ export function LeafletMap({
       map.fitBounds(mapData.bounds, { padding: [36, 36] })
       fittedRef.current = true
     }
-  }, [mapData, planPlots, selectedPlotId, activeReceivingId, t, onSelectPlot])
+  }, [mapData, planPlots, selectedPlotId, activeReceivingId, mode, t, onSelectPlot])
+
+  // Interactive click/draw handlers and draft polygon preview
+  useEffect(() => {
+    const map = mapRef.current
+    const drawGroup = drawGroupRef.current
+    if (!map || !drawGroup) return
+
+    drawGroup.clearLayers()
+
+    if (mode === 'draw_field') {
+      map.doubleClickZoom.disable()
+      const latLngs: [number, number][] = draftVertices.map(([lng, lat]) => [lat, lng])
+      if (latLngs.length >= 2) {
+        L.polygon(latLngs, {
+          color: '#123D2B',
+          weight: 2.5,
+          dashArray: '6 4',
+          fillColor: '#E8B33A',
+          fillOpacity: 0.25,
+        }).addTo(drawGroup)
+      }
+      latLngs.forEach(([lat, lng]) => {
+        L.circleMarker([lat, lng], {
+          radius: 6,
+          color: '#123D2B',
+          fillColor: '#E8B33A',
+          fillOpacity: 1,
+          weight: 2,
+        }).addTo(drawGroup)
+      })
+    } else {
+      map.doubleClickZoom.enable()
+    }
+
+    const handleClick = (e: L.LeafletMouseEvent) => {
+      if (mode === 'set_borewell' && onPickBorewell) {
+        onPickBorewell(e.latlng.lat, e.latlng.lng)
+      } else if (mode === 'draw_field' && onAddDrawVertex) {
+        onAddDrawVertex(e.latlng.lng, e.latlng.lat)
+      }
+    }
+
+    const handleDblClick = () => {
+      if (mode === 'draw_field' && onFinishDraw) {
+        onFinishDraw()
+      }
+    }
+
+    map.on('click', handleClick)
+    map.on('dblclick', handleDblClick)
+    return () => {
+      map.off('click', handleClick)
+      map.off('dblclick', handleDblClick)
+    }
+  }, [mode, draftVertices, onPickBorewell, onAddDrawVertex, onFinishDraw])
 
   const retryTiles = () => {
     setIsOffline(false)
