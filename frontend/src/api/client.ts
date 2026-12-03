@@ -318,3 +318,25 @@ export async function createPlot(body: {
   }
   return res.json()
 }
+
+export interface PassbookVerifyResponse {
+  valid: boolean
+  checked_count: number
+  total_count: number
+  broken_index: number | null
+  broken_id: number | null
+  latest_hash: string
+  disclaimer: string
+}
+
+export async function verifyPassbook(): Promise<PassbookVerifyResponse> {
+  const res = await fetch('/api/passbook/verify')
+  if (!res.ok) throw new Error(`Failed to verify passbook (${res.status})`)
+  return res.json()
+}
+
+export async function tamperDemoPassbook(): Promise<{ status: string; row_id: number; plot_id: string }> {
+  const res = await fetch('/api/passbook/tamper-demo', { method: 'POST' })
+  if (!res.ok) throw new Error(`Failed to simulate tamper (${res.status})`)
+  return res.json()
+}
