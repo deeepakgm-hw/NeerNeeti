@@ -76,7 +76,7 @@ export function TopNav({
   return (
     <>
       {/* Mobile Top Header */}
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-[#243D32] bg-[#16241F] px-4 py-3 text-[#E2E8F0] lg:hidden">
+      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-[#243D32] bg-[#16241F] px-4 py-3 text-[#E2E8F0] md:hidden">
         <button
           type="button"
           onClick={() => handleNav('dashboard')}
@@ -105,14 +105,14 @@ export function TopNav({
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
         />
       )}
 
       {/* Fixed VasudhaMithra Dark-Forest Left Sidebar (260px) */}
       <aside
         aria-label="Primary"
-        className={`fixed left-0 top-0 z-50 flex h-screen w-[260px] flex-col border-r border-[#243D32] bg-[#16241F] text-[#E2E8F0] transition-transform lg:translate-x-0 ${
+        className={`fixed left-0 top-0 z-50 flex h-screen w-[260px] flex-col border-r border-[#243D32] bg-[#16241F] text-[#E2E8F0] transition-transform md:translate-x-0 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
