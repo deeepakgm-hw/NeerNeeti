@@ -84,7 +84,7 @@
       { "kn": "ಗಮನಿಸಿ", "title": "Observe", "desc": "Update each plot: crop, stage, soil moisture, last watering. Weather comes from a free forecast." },
       { "kn": "ಯೋಜನೆ", "title": "Plan", "desc": "Score each plot, split the water, fit turns into the hours the pump has power." },
       { "kn": "ಚರ್ಚೆ", "title": "Discuss", "desc": "Try what-ifs: normal supply, 30% less water, a power cut." },
-      { "kn": "ಒಪ್ಪಿಗೆ", "title": "Approve", "desc": "Farmers agree or raise a concern. A majority of 4 of 6 confirms." },
+      { "kn": "ಒಪ್ಪಿಗೆ", "title": "Approve", "desc": "Farmers agree or raise a concern. A group majority confirms." },
       { "kn": "ವಿತರಣೆ", "title": "Deliver", "desc": "Log the litres actually pumped. It feeds tomorrow's fairness." }
     ]
   },
@@ -265,5 +265,49 @@
     "error": "Could not load plan from backend.",
     "retry": "Retry",
     "comingSoon": "This screen will be built in the next step."
+  },
+  "auth": {
+    "loginTitle": "Village Borewell Access",
+    "loginSubtitle": "Local offline session for the shared-borewell group.",
+    "demoNotice": "Demo / Local Only — PINs and role switching run locally on this server without external accounts or OTP.",
+    "coordinatorTab": "Water Coordinator",
+    "farmerTab": "Individual Farmer",
+    "pinLabel": "Local PIN",
+    "coordinatorPinHint": "Demo Coordinator PIN: 0000",
+    "farmerPinHint": "Demo Farmer PIN: 1234",
+    "selectFarmer": "Select farmer",
+    "signInBtn": "Sign in",
+    "oneTapCoord": "1-Tap Coordinator Demo",
+    "oneTapFarmer": "1-Tap Farmer Entry",
+    "continueDemo": "Continue to Dashboard",
+    "switchRole": "Switch Role",
+    "signInLink": "Login",
+    "logout": "Logout",
+    "coordinatorBadge": "Coordinator",
+    "farmerBadge": "Farmer",
+    "liveSync": {
+      "live": "Live",
+      "reconnecting": "Reconnecting",
+      "offline": "Offline"
+    }
+  },
+  "addFarmer": {
+    "btn": "+ Add Farmer",
+    "title": "Add Farmer to Shared Borewell",
+    "subtitle": "Onboard a new plot on the single borewell. Map polygon is optional and can be drawn later.",
+    "nameLabel": "Farmer name",
+    "phoneLabel": "Phone (optional)",
+    "cropLabel": "Crop",
+    "stageLabel": "Growth stage",
+    "soilLabel": "Soil type",
+    "areaLabel": "Area (acres)",
+    "conveyanceLabel": "Conveyance",
+    "distanceLabel": "Distance from borewell (m, optional)",
+    "notesLabel": "Notes (optional)",
+    "submitBtn": "Add farmer & replan",
+    "cancelBtn": "Cancel",
+    "unmappedBadge": "Location not mapped",
+    "voteAgree": "Agree to plan",
+    "voteConcern": "Raise concern"
   }
 }
