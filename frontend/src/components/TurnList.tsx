@@ -81,6 +81,11 @@ export function TurnList({
                   {t.turns.atField}: {formatLitres(p.field_litres)} L (−{formatLitres(p.conveyance_loss_L ?? 0)} L)
                 </span>
               )}
+              {p.is_perennial && (p.lifeline_min_L ?? 0) > 0 && (
+                <span className="inline-flex self-start rounded-pill border border-forest/30 bg-forest/10 px-3 py-0.5 text-xs font-semibold text-forest">
+                  {t.turns.lifelineChip}
+                </span>
+              )}
             </div>
 
             {isOpen && (
