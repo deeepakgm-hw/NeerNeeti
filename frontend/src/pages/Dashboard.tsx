@@ -57,6 +57,20 @@ export function Dashboard({
     }
   }
 
+  const handleLifelinePct = async (pct: number) => {
+    if (!plan) return
+    setTogglingShield(true)
+    setResetError(null)
+    try {
+      await updateSettings({ lifeline_pct: pct })
+      onRetry()
+    } catch (err) {
+      setResetError(err instanceof Error ? err.message : t.common.error)
+    } finally {
+      setTogglingShield(false)
+    }
+  }
+
   const handleReset = async () => {
     setResetting(true)
     setResetError(null)
@@ -220,8 +234,35 @@ export function Dashboard({
                 {t.turns.tailEndShield}:{' '}
                 {plan.tail_end_shield ? t.turns.tailEndShieldOn : t.turns.tailEndShieldOff}
               </button>
+
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-pill border border-line bg-cardbg p-1">
+                <span className="px-2 text-xs font-semibold text-muted">
+                  {t.turns.lifelineLabel}:
+                </span>
+                {[0, 0.15, 0.25, 0.35].map((pct) => {
+                  const active = Math.abs((plan.lifeline_pct ?? 0) - pct) < 1e-4
+                  return (
+                    <button
+                      key={pct}
+                      type="button"
+                      aria-pressed={active}
+                      disabled={togglingShield}
+                      onClick={() => handleLifelinePct(pct)}
+                      className={`min-h-[36px] rounded-pill px-3 text-xs font-semibold transition ${
+                        active ? 'bg-forest text-offwhite' : 'text-ink hover:bg-white'
+                      }`}
+                    >
+                      {Math.round(pct * 100)}%
+                    </button>
+                  )
+                })}
+              </div>
+
               {plan.tail_end_shield && (
                 <span className="text-xs text-muted">{t.turns.tailEndNote}</span>
+              )}
+              {(plan.lifeline_pct ?? 0) > 0 && (
+                <span className="text-xs text-muted">{t.turns.lifelineNote}</span>
               )}
             </div>
 
