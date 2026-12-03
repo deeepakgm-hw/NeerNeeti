@@ -3,6 +3,7 @@
   "brandKn": "ನೀರುನೀತಿ",
   "nav": {
     "dashboard": "Dashboard",
+    "map": "Land Map",
     "ledger": "Fairness Ledger",
     "field": "Field Update",
     "farmer": "Farmer View",
@@ -180,6 +181,23 @@
     "logDeliveries": "Log deliveries",
     "deliverSaved": "Deliveries logged! Tomorrow's fairness ledger is updated."
   },
+  "map": {
+    "title": "Jala-Naksha · Village Land Map",
+    "subtitle": "Six plots around one shared borewell, coloured by NeedScore tier. Click a field to inspect its turn.",
+    "offlineBadge": "Offline map",
+    "tryTilesAgain": "Try tiles again",
+    "farChip": "Far from borewell",
+    "distanceLabel": "Distance from borewell",
+    "areaLabel": "Area",
+    "acresUnit": "acres",
+    "stageLabel": "Stage",
+    "fairnessPot": "Fairness pot (14d)",
+    "allocatedLabel": "Allocated today",
+    "slotLabel": "Time slot",
+    "selectPrompt": "Tap any plot on the map to inspect its NeedScore, reason, and fairness pot.",
+    "openFromDash": "Open Jala-Naksha Land Map",
+    "openFromDashSub": "See all six plots around the borewell coloured by urgency."
+  },
   "about": {
     "title": "About NeerNeeti & Honest Limits",
     "summary": "NeerNeeti (ನೀರುನೀತಿ) is a decision-support tool for six farmers sharing one borewell. We found no direct equivalent of this combination: NeedScore urgency, FairShare Ledger nudges, OR-Tools allocation, PowerPulse replanning, and Sabha Mode group approval.",
@@ -189,7 +207,8 @@
       "Benchmark numbers come from a 30-day simulation, not a field trial. We do not claim proven water savings.",
       "NeerNeeti is decision support only. It never controls pumps.",
       "Hand-feel soil moisture is approximate, which is why each turn carries a data-confidence flag.",
-      "Kannada text is marked for native speaker review."
+      "Kannada text is marked for native speaker review.",
+      "OpenStreetMap tile-provider terms apply; heavy production use requires a dedicated tile provider."
     ],
     "relatedTitle": "Related work & credits",
     "related": [
