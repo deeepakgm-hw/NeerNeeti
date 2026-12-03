@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .db import get_connection, init_db
 from .engine.allocator import allocate_water
 from .engine.benchmark import run_benchmark
+from .engine.conveyance import compute_conveyance_factor
 from .engine.crops import CROPS, SOILS, STAGES, compute_raw_mm, compute_taw_mm
 from .engine.explain import explain_turn
 from .engine.geo import (
@@ -101,6 +102,7 @@ def _load_settings(conn: sqlite3.Connection) -> dict[str, Any]:
         "windows": [tuple(w) for w in windows],
         "stock_L": row["stock_L"],
         "quorum": row["quorum"],
+        "tail_end_shield": bool(row["tail_end_shield"]) if "tail_end_shield" in row.keys() else False,
     }
 
 
@@ -163,11 +165,17 @@ def _build_plan_payload(
             reading_age_hours=r["reading_age_hours"],
         )
         d_l = plot_demand_litres(r["dr_mm"], r["area_acre"])
+        dist_m = float(r["distance_m"] or 0.0)
+        conv_type = r["conveyance_type"] or "channel"
+        loss_frac, deliv_factor = compute_conveyance_factor(
+            dist_m, conv_type, enabled=settings["tail_end_shield"]
+        )
+        pump_demand_l = d_l / deliv_factor if deliv_factor > 0 else d_l
         nudge = nudges[pid]
         prio = compute_priority(nb.score, nudge)
         reason_en, reason_kn = explain_turn(r["crop_key"], nb, nudge, settings["weights"])
 
-        demands[pid] = d_l
+        demands[pid] = pump_demand_l
         priorities[pid] = prio
         crop = CROPS[r["crop_key"]]
         computed[pid] = {
@@ -183,6 +191,11 @@ def _build_plan_payload(
             "raw_mm": round(compute_raw_mm(r["crop_key"], r["soil_key"]), 2),
             "taw_mm": round(compute_taw_mm(r["crop_key"], r["soil_key"]), 2),
             "demand_L": round(d_l, 1),
+            "pump_demand_L": round(pump_demand_l, 1),
+            "distance_m": round(dist_m, 1),
+            "conveyance_type": conv_type,
+            "delivery_factor": deliv_factor,
+            "loss_fraction": loss_frac,
             "need": round(nb.score, 3),
             "breakdown": {
                 "M": round(nb.m, 3),
@@ -213,6 +226,8 @@ def _build_plan_payload(
         item = computed[pid]
         turn = turns[pid]
         item["litres"] = round(turn.litres, 1)
+        item["field_litres"] = round(turn.litres * item["delivery_factor"], 1)
+        item["conveyance_loss_L"] = round(turn.litres - item["field_litres"], 1)
         item["slots"] = [[round(a, 1), round(b, 1)] for a, b in turn.pieces]
         plot_list.append(item)
 
@@ -227,6 +242,7 @@ def _build_plan_payload(
         "et0_today_mm": weather["et0_today_mm"],
         "rain_next_48h_mm": weather["rain_next_48h_mm"],
         "quorum": settings["quorum"],
+        "tail_end_shield": settings["tail_end_shield"],
         "weights": settings["weights"],
         "supply_summary": {
             "supply_L": round(supply_L, 1),
@@ -301,6 +317,8 @@ def update_settings(
     updates = body.model_dump(exclude_none=True)
     if "windows" in updates:
         updates["windows_json"] = json.dumps(updates.pop("windows"))
+    if "tail_end_shield" in updates:
+        updates["tail_end_shield"] = 1 if updates["tail_end_shield"] else 0
     if updates:
         set_clause = ", ".join(f"{k} = ?" for k in updates)
         conn.execute(f"UPDATE settings SET {set_clause} WHERE id = 1", tuple(updates.values()))
