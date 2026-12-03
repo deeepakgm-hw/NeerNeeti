@@ -53,24 +53,34 @@
 
 ## 3. Simulation Results (`backend/app/benchmark_results.json`)
 
-> **Simulation results (30-day seeded run, `seed=42`, not a field trial).**
+> **Simulation results (30-day seeded run, `seed=42`, not a field trial).**  
+> *Deficit litre-days:* Sum over days of each plot's standing deficit. A deficit that lasts several days is counted each day.
 
-| Scenario | Metric | Fixed Rotation | NeerNeeti |
-|---|---|---:|---:|
-| **Normal** | Critical unmet (L) | 8,075,932.2 | **4,850,268.2** |
-| | Fairness gap | 0.192 | **0.178** |
-| | Stress plot-days (`Dr > RAW`) | **35** | 42 |
-| | Water beyond need (L) | 194,810.1 | **0.0** |
-| **30% Shortage** | Critical unmet (L) | 14,982,328.6 | **10,251,913.1** |
-| | Fairness gap | 0.101 | **0.080** |
-| | Stress plot-days (`Dr > RAW`) | **64** | 77 |
-| | Water beyond need (L) | 35,232.6 | **0.0** |
-| **Power Cut** | Critical unmet (L) | 11,866,066.3 | **7,751,211.9** |
-| | Fairness gap | 0.200 | **0.115** |
-| | Stress plot-days (`Dr > RAW`) | **52** | 62 |
-| | Water beyond need (L) | 139,669.4 | **0.0** |
+| Scenario | Metric | NeerNeeti | Area Proportional | Fixed Rotation |
+|---|---|---:|---:|---:|
+| **Normal** | Critical deficit (L-days) | **4,850,268.2** | 7,363,259.3 | 8,075,932.2 |
+| | Critical need met (%) | **19.4%** | 9.3% | 14.2% |
+| | Total need met (%) | 12.0% | **15.3%** | 13.1% |
+| | Fairness gap | **0.178** | 0.513 | 0.192 |
+| | Stress plot-days (`Dr > RAW`) | 42 | 47 | **35** |
+| | Water beyond need (L) | **0.0** | **0.0** | 194,810.1 |
+| | Supply unused (L) | 0.0 | 0.0 | 0.0 |
+| **30% Shortage** | Critical deficit (L-days) | **10,251,913.1** | 12,885,560.7 | 14,982,328.6 |
+| | Critical need met (%) | **8.5%** | 4.8% | 6.4% |
+| | Total need met (%) | 6.2% | **7.0%** | 6.7% |
+| | Fairness gap | **0.080** | 0.133 | 0.101 |
+| | Stress plot-days (`Dr > RAW`) | 77 | 69 | **64** |
+| | Water beyond need (L) | **0.0** | **0.0** | 35,232.6 |
+| | Supply unused (L) | 0.0 | 0.0 | 0.0 |
+| **Power Cut** | Critical deficit (L-days) | **7,751,211.9** | 10,013,202.6 | 11,866,066.3 |
+| | Critical need met (%) | **12.0%** | 6.4% | 9.1% |
+| | Total need met (%) | 8.3% | **10.0%** | 8.4% |
+| | Fairness gap | **0.115** | 0.282 | 0.200 |
+| | Stress plot-days (`Dr > RAW`) | 62 | 57 | **52** |
+| | Water beyond need (L) | **0.0** | **0.0** | 139,669.4 |
+| | Supply unused (L) | 0.0 | 0.0 | 0.0 |
 
-*Honest note:* NeerNeeti reduces critical unmet litres by 32–40%, narrows the fairness gap in all scenarios, and wastes `0 L` beyond soil need; however, under severe total water deficit it has more stress plot-days (`Dr > RAW`) than fixed rotation because Stage 1 spreads water across plots rather than refilling one plot completely each day.
+*Honest summary:* Across all 30-day scenarios, NeerNeeti serves more Critical-tier crop need (19.4% vs 14.2% fixed and 9.3% area split in normal supply), achieves the lowest fairness gap (0.080–0.178), and wastes 0 L beyond soil capacity. However, it records more stress plot-days (42 vs 35 fixed in normal) and lower total need met (12.0% vs 15.3% area split) because it concentrates scarce water on Critical plots while low-priority plots like Savitha's groundnut (D) cross RAW.
 
 ---
 
