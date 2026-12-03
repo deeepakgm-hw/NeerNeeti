@@ -56,7 +56,12 @@
     "nudgeBadge": "FairShare nudge",
     "confidence": "Confidence",
     "changedBadge": "Changed",
-    "receiptsTitle": "PowerPulse receipts"
+    "receiptsTitle": "PowerPulse receipts",
+    "tailEndShield": "Tail-End Shield",
+    "tailEndShieldOn": "On (distance loss active)",
+    "tailEndShieldOff": "Off",
+    "tailEndNote": "Illustrative conveyance loss (6%/100m channel, 1%/100m pipe). Fairness measured at field.",
+    "atField": "At field"
   },
   "breakdown": {
     "title": "NeedScore breakdown",
