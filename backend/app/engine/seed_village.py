@@ -8,6 +8,16 @@ from .ledger import DeliveryRecord
 DAVANGERE_LAT: float = 14.4644
 DAVANGERE_LON: float = 75.9218
 
+# Illustrative metre offsets (east_min, east_max, north_min, north_max) from borewell
+SEED_PLOT_OFFSETS_M: dict[str, tuple[float, float, float, float]] = {
+    "A": (45.0, 105.0, 0.0, 67.45),       # 1.0 ac, centroid ~82 m
+    "B": (-125.0, -75.0, 35.0, 99.75),    # 0.8 ac, centroid ~121 m
+    "C": (125.0, 185.0, 40.0, 107.45),    # 1.0 ac, centroid ~172 m
+    "D": (-75.0, -15.0, -240.0, -172.55), # 1.0 ac, centroid ~211 m
+    "E": (205.0, 265.0, 135.0, 202.45),   # 1.0 ac, centroid ~289 m
+    "F": (-300.0, -230.0, -250.0, -180.63), # 1.2 ac, centroid ~341 m
+}
+
 
 @dataclass(frozen=True)
 class SeedPlot:
