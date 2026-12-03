@@ -340,7 +340,7 @@
       "settings": "Settings"
     },
     "modules": {
-      "bhoomi": { "code": "Bhoomi", "kn": "ಭೂಮಿ", "title": "Land Intelligence", "desc": "Land parcels, GIS boundaries, and SIH land-record OCR & verification bridge." },
+      "bhoomi": { "code": "Bhoomi", "kn": "ಭೂಮಿ", "title": "Land Intelligence", "desc": "Land parcels, GIS boundaries, OCR document digitization, and cryptographic verification." },
       "mrida": { "code": "Mrida", "kn": "ಮೃದಾ", "title": "Soil Intelligence", "desc": "Soil types, root-zone depletion, hand-feel checks, and experimental photo assist." },
       "fasal": { "code": "Fasal", "kn": "ಫಸಲ್", "title": "Crop Intelligence", "desc": "Crop profiles, growth stages, Kc demand, and NeedScore urgency." },
       "neerneeti": { "code": "NeerNeeti", "kn": "ನೀರುನೀತಿ", "title": "Water Management", "desc": "Shared-borewell allocation, Water Clock, Tail-End Shield, Lifeline Rule & Sabha." },
