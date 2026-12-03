@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n'
 
-export type RouteKey = 'dashboard' | 'ledger' | 'field' | 'farmer' | 'share' | 'about' | 'sabha'
+export type RouteKey = 'dashboard' | 'map' | 'ledger' | 'field' | 'farmer' | 'share' | 'about' | 'sabha'
 
 interface TopNavProps {
   route: RouteKey
