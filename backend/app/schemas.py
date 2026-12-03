@@ -26,6 +26,7 @@ class SettingsUpdate(BaseModel):
     stock_L: float | None = Field(default=None, ge=0)
     quorum: int | None = Field(default=None, ge=1, le=6)
     tail_end_shield: bool | None = None
+    lifeline_pct: float | None = Field(default=None, ge=0.0, le=0.50)
 
 
 class SoilUpdateRequest(BaseModel):
