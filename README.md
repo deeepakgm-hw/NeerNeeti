@@ -11,6 +11,7 @@ Six farmers share one borewell. Today they use fixed turns. **NeerNeeti** is a d
 - **PowerPulse Replanner**: replans remaining water and windows on shortages, power cuts, or pump derates, emitting before/after receipts.
 - **WhyThisTurn**: explains every turn in English and Kannada (`needs native review`).
 - **Sabha Mode**: group review with 4-of-6 quorum voting, concern logging, and delivery logging.
+- **Land Map ("Jala-Naksha" / ಜಲನಕ್ಷೆ)**: interactive Leaflet map showing the shared borewell, 6 tier-coloured plot polygons, animated channel flow along the 24-hour time slider, `"Far from borewell"` distance flags, `"Set borewell here"` relocation, `"Draw field"` bonus tool, and an automatic offline CSS-grid fallback when OpenStreetMap tiles are unavailable.
 
 ## How to run (Windows PowerShell)
 
