@@ -101,13 +101,20 @@
     "runBenchmark": "Run benchmark",
     "runningBenchmark": "Running 30-day simulation...",
     "simLabel": "Simulation, not a field result",
-    "fixedPolicy": "Fixed rotation",
     "neerPolicy": "NeerNeeti",
+    "areaPolicy": "Area split",
+    "fixedPolicy": "Fixed rota",
+    "deficitNote": "Sum over days of each plot's standing deficit. A deficit that lasts several days is counted each day.",
+    "tradeoffSummary": "Across all 30-day scenarios, NeerNeeti serves more Critical-tier crop need (19.4% vs 14.2% fixed and 9.3% area split in normal supply), achieves the lowest fairness gap, and wastes 0 L beyond soil capacity. However, it records more stress plot-days (42 vs 35 fixed in normal) and lower total need met (12.0% vs 15.3% area split) because it concentrates scarce water on Critical plots while low-priority plots like Savitha's groundnut (D) cross RAW.",
     "metrics": {
-      "critical_unmet_L": "Critical unmet (L)",
+      "critical_deficit_litre_days": "Critical deficit (L-days)",
+      "total_deficit_litre_days": "Total deficit (L-days)",
+      "critical_need_met_pct": "Critical need met (%)",
+      "total_need_met_pct": "Total need met (%)",
       "fairness_gap": "Fairness gap",
       "stress_plot_days": "Stress plot-days",
-      "water_beyond_need_L": "Water beyond need (L)"
+      "water_beyond_need_L": "Water beyond need (L)",
+      "supply_unused_L": "Supply unused (L)"
     },
     "scenarios": {
       "normal": "Normal",
@@ -152,8 +159,8 @@
   "sabhaMode": {
     "title": "NeerNeeti recommends. The Sabha decides.",
     "subtitle": "Tap a farmer to cycle: No vote → Agree → Concern.",
-    "morningLane": "Morning window (06:00–10:00)",
-    "eveningLane": "Evening window (18:00–20:00)",
+    "morningLane": "Morning window",
+    "eveningLane": "Evening window",
     "states": {
       "none": "No vote yet",
       "agree": "Agrees",
