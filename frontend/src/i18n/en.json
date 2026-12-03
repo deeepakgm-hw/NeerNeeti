@@ -150,7 +150,20 @@
     "probePlaceholder": "e.g. 21.5 (gives High confidence)",
     "save": "Save & refresh plan",
     "savedMsg": "Updated! Plan refreshed.",
-    "backToDash": "View updated plan"
+    "backToDash": "View updated plan",
+    "photoAssistTitle": "Soil Photo Assist (Optional)",
+    "photoAssistSubtitle": "Take a root-zone soil photo. NeerNeeti suggests a moisture state; you always confirm.",
+    "calibrationNeeded": "Calibration needed: capture a dry and wet reference photo for this plot first.",
+    "calibrateDry": "Calibrate Dry",
+    "calibrateWet": "Calibrate Wet",
+    "takePhoto": "Take or upload soil photo",
+    "qualityFailed": "Photo quality check failed:",
+    "photoHint": "Suggested moisture from calibrated photo:",
+    "suggestedState": "Suggested state",
+    "confidence": "Confidence",
+    "accept": "Accept suggestion",
+    "calibrating": "Calibrating reference",
+    "calibrationTips": "Use natural daylight, avoid shadows/leaves, and fill the frame with root-zone soil."
   },
   "farmerView": {
     "title": "Farmer View",
@@ -264,6 +277,7 @@
     "loading": "Loading plan...",
     "error": "Could not load plan from backend.",
     "retry": "Retry",
+    "cancel": "Cancel",
     "comingSoon": "This screen will be built in the next step."
   },
   "auth": {

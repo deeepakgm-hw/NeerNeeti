@@ -114,6 +114,28 @@ def init_db(conn: sqlite3.Connection) -> None:
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS photo_calibration (
+            plot_id TEXT NOT NULL,
+            kind TEXT NOT NULL, -- 'dry' | 'wet'
+            features_json TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (plot_id, kind)
+        );
+
+        CREATE TABLE IF NOT EXISTS soil_photos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            plot_id TEXT NOT NULL,
+            path TEXT NOT NULL,
+            features_json TEXT NOT NULL,
+            predicted_class TEXT,
+            wetness REAL,
+            confidence TEXT NOT NULL,
+            confirmed_class TEXT,
+            accepted BOOLEAN,
+            source TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
         """
     )
 

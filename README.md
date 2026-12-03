@@ -15,6 +15,10 @@ Six farmers share one borewell. Today they use fixed turns. **NeerNeeti** is a d
 
 ## Clone and install (Windows PowerShell)
 
+- **Soil Photo Assist (Tier A/B):** Optional visual moisture estimation from soil root-zone photos. Uses calibrated image analysis (Tier A) to suggest dry/moist/wet states with human-in-the-loop confirmation. Strips all EXIF location metadata for privacy.
+
+## Clone and install (Windows PowerShell)
+
 Prerequisites: Python with `venv` and `pip`, Node.js, npm, and Git.
 
 ```powershell

@@ -464,3 +464,65 @@ export async function submitSingleVote(
   }
   return res.json()
 }
+
+export interface SoilPhotoAnalyzeResponse {
+  photo_id?: number
+  quality: {
+    ok: boolean
+    messages_en: string[]
+    messages_kn: string[]
+  }
+  calibrated: boolean
+  wetness: number | null
+  class: 'crumbles' | 'loose_ball' | 'sticky' | null
+  confidence: string
+  dr_mm_preview?: number
+  message?: string
+}
+
+export async function getSoilPhotoStatus(plotId: string): Promise<{ calibrated: boolean }> {
+  const res = await fetch(`/api/soil-photo/plots/${plotId}/status`)
+  if (!res.ok) throw new Error(`Failed to fetch photo status (${res.status})`)
+  return res.json()
+}
+
+export async function calibrateSoilPhoto(
+  plotId: string,
+  kind: 'dry' | 'wet',
+  image: File,
+): Promise<{ status: string; calibrated: boolean }> {
+  const fd = new FormData()
+  fd.append('plot_id', plotId)
+  fd.append('kind', kind)
+  fd.append('image', image)
+  const res = await fetch('/api/soil-photo/calibrate', { method: 'POST', body: fd })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail?.message || err.detail || `Calibration failed (${res.status})`)
+  }
+  return res.json()
+}
+
+export async function analyzeSoilPhoto(
+  plotId: string,
+  image: File,
+): Promise<SoilPhotoAnalyzeResponse> {
+  const fd = new FormData()
+  fd.append('plot_id', plotId)
+  fd.append('image', image)
+  const res = await fetch('/api/soil-photo/analyze', { method: 'POST', body: fd })
+  if (!res.ok) throw new Error(`Photo analysis failed (${res.status})`)
+  return res.json()
+}
+
+export async function confirmSoilPhoto(
+  photoId: number,
+  confirmedClass: 'crumbles' | 'loose_ball' | 'sticky',
+): Promise<unknown> {
+  const fd = new FormData()
+  fd.append('photo_id', String(photoId))
+  fd.append('confirmed_class', confirmedClass)
+  const res = await fetch('/api/soil-photo/confirm', { method: 'POST', body: fd })
+  if (!res.ok) throw new Error(`Confirm photo failed (${res.status})`)
+  return res.json()
+}

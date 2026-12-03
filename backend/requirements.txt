@@ -4,3 +4,5 @@ ortools>=9.11.0
 numpy>=2.0.0
 pytest>=8.0.0
 httpx>=0.27.0
+pillow>=10.0.0
+python-multipart>=0.0.34

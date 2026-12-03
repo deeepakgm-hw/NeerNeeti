@@ -131,6 +131,8 @@ def reset_database(conn: sqlite3.Connection) -> None:
         DELETE FROM plots;
         DELETE FROM farmers;
         DELETE FROM settings;
+        DELETE FROM photo_calibration;
+        DELETE FROM soil_photos;
         """
     )
     conn.execute(
