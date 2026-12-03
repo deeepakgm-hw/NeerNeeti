@@ -1,4 +1,4 @@
-# NeerNeeti (ನೀರುನೀತಿ)
+# VasudhaMithra
 
 > **Team Halfwave** · Code Rush 24-Hour Hackathon (GM University, Davangere · 3–4 Dec 2026) · AI for Agriculture & Smart Farming  
 > *(Formerly called **JalaSetu** in our Phase 1 abstract.)*
