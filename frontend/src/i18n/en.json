@@ -7,6 +7,7 @@
     "field": "Field Update",
     "farmer": "Farmer View",
     "share": "Share Card",
+    "about": "About & Limits",
     "sabha": "Open Sabha mode"
   },
   "hero": {
@@ -23,7 +24,10 @@
   },
   "honesty": {
     "sampleBanner": "Sample data & simulation mode · Crop and soil parameters are illustrative starting values, not agronomic advice. Decision support only — never controls pumps.",
-    "weatherSource": "Weather source"
+    "weatherSource": "Weather source",
+    "weatherFallback": "Using offline weather fallback",
+    "resetDemo": "Reset demo data",
+    "resetDone": "Demo data restored."
   },
   "stats": {
     "covered": "Demand covered",
@@ -168,6 +172,25 @@
     "deliverSub": "Record what was actually delivered. It feeds tomorrow's FairShare Ledger.",
     "logDeliveries": "Log deliveries",
     "deliverSaved": "Deliveries logged! Tomorrow's fairness ledger is updated."
+  },
+  "about": {
+    "title": "About NeerNeeti & Honest Limits",
+    "summary": "NeerNeeti (ನೀರುನೀತಿ) is a decision-support tool for six farmers sharing one borewell. We found no direct equivalent of this combination: NeedScore urgency, FairShare Ledger nudges, OR-Tools allocation, PowerPulse replanning, and Sabha Mode group approval.",
+    "limitsTitle": "Honest limits",
+    "limits": [
+      "Crop and soil parameters and NeedScore weights are illustrative starting assumptions, not agronomic advice.",
+      "Benchmark numbers come from a 30-day simulation, not a field trial. We do not claim proven water savings.",
+      "NeerNeeti is decision support only. It never controls pumps.",
+      "Hand-feel soil moisture is approximate, which is why each turn carries a data-confidence flag.",
+      "Kannada text is marked for native speaker review."
+    ],
+    "relatedTitle": "Related work & credits",
+    "related": [
+      { "name": "ICAR Phule Irrigation Scheduler", "desc": "Crop-aware scheduling for a single farm; we extend allocation across a shared scarce source." },
+      { "name": "E-PAVAS (Maharashtra)", "desc": "Water user association quotas and complaints; we add urgency scoring, multi-day fairness nudges, live replanning, and Sabha receipts." },
+      { "name": "Warabandi rotation", "desc": "Traditional fixed turn-based sharing; we adapt turns to crop need and supply changes." },
+      { "name": "FAO / USDA / ACIAR feel guides", "desc": "Hand-feel soil moisture estimation; we feed it into group allocation with a confidence flag." }
+    ]
   },
   "common": {
     "loading": "Loading plan...",

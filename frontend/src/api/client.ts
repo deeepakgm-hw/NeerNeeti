@@ -234,3 +234,9 @@ export async function runBenchmarkApi(): Promise<{ status: string; results: Benc
   if (!res.ok) throw new Error(`Failed to run benchmark (${res.status})`)
   return res.json()
 }
+
+export async function resetDemo(): Promise<{ status: string }> {
+  const res = await fetch('/api/reset', { method: 'POST' })
+  if (!res.ok) throw new Error(`Failed to reset demo data (${res.status})`)
+  return res.json()
+}
