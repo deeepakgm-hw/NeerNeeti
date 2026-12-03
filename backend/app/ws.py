@@ -49,24 +49,31 @@ def build_event(
 
 
 class ConnectionManager:
-    """Thread/async-safe registry of active WebSocket clients with timed sends."""
+    """Thread/async-safe registry of active WebSocket clients with group-scoped routing."""
 
     def __init__(self) -> None:
         self._connections: set[WebSocket] = set()
+        self._group_subs: dict[WebSocket, set[str]] = {}
         self._lock = asyncio.Lock()
 
-    async def connect(self, websocket: WebSocket) -> None:
+    async def connect(self, websocket: WebSocket, group_ids: set[str] | None = None) -> None:
         await websocket.accept()
         async with self._lock:
             self._connections.add(websocket)
+            if group_ids is not None:
+                self._group_subs[websocket] = set(group_ids)
+
+    async def subscribe_group(self, websocket: WebSocket, group_id: str) -> None:
+        async with self._lock:
+            subs = self._group_subs.setdefault(websocket, set())
+            subs.add(group_id)
 
     async def disconnect(self, websocket: WebSocket) -> None:
         async with self._lock:
             self._connections.discard(websocket)
+            self._group_subs.pop(websocket, None)
 
-    async def broadcast(self, message: dict[str, Any]) -> None:
-        async with self._lock:
-            targets = list(self._connections)
+    async def _send_to_targets(self, targets: list[WebSocket], message: dict[str, Any]) -> None:
         if not targets:
             return
         dead: list[WebSocket] = []
@@ -79,6 +86,21 @@ class ConnectionManager:
             async with self._lock:
                 for ws in dead:
                     self._connections.discard(ws)
+                    self._group_subs.pop(ws, None)
+
+    async def broadcast(self, message: dict[str, Any]) -> None:
+        async with self._lock:
+            targets = [ws for ws in self._connections if ws not in self._group_subs]
+        await self._send_to_targets(targets, message)
+
+    async def broadcast_group(self, group_id: str, message: dict[str, Any]) -> None:
+        async with self._lock:
+            targets = [
+                ws
+                for ws in self._connections
+                if group_id in self._group_subs.get(ws, set())
+            ]
+        await self._send_to_targets(targets, message)
 
 
 ws_manager = ConnectionManager()
