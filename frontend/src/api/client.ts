@@ -618,3 +618,50 @@ export async function lookupBhoomiGis(surveyNumber: string): Promise<{
   if (!res.ok) throw new Error(`Parcel not found (${res.status})`)
   return res.json()
 }
+
+export interface BhoomiStats {
+  total_processed: number
+  verified_count: number
+  pending_review_count: number
+  rejected_count: number
+  avg_extraction_accuracy: number
+  by_district: Record<string, number>
+}
+
+export interface BhoomiAuditItem {
+  id: number
+  record_id: string
+  action: string
+  payload_json: string
+  entry_hash: string
+  created_at: string
+}
+
+export async function getBhoomiStats(): Promise<BhoomiStats> {
+  const res = await fetch('/api/bhoomi/stats')
+  if (!res.ok) throw new Error(`Failed to load Bhoomi stats (${res.status})`)
+  return res.json()
+}
+
+export async function getBhoomiAuditTrail(limit = 15): Promise<BhoomiAuditItem[]> {
+  const res = await fetch(`/api/bhoomi/audit-trail?limit=${limit}`)
+  if (!res.ok) throw new Error(`Failed to load audit trail (${res.status})`)
+  const data = await res.json()
+  return data.audit_logs ?? []
+}
+
+export async function onboardBhoomiToWater(
+  recordId: string,
+  body: { crop_key: string; soil_key: string; stage: string; conveyance_type: 'channel' | 'pipe' },
+): Promise<{ status: string; plot_id: string; farmer_id: string; farmer: string; area_acre: number }> {
+  const res = await fetch(`/api/bhoomi/records/${encodeURIComponent(recordId)}/onboard`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Onboarding failed (${res.status})`)
+  }
+  return res.json()
+}
