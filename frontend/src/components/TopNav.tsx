@@ -89,10 +89,6 @@ export function TopNav({
           <span className="font-display text-lg font-bold text-white">{t.vm.brand}</span>
         </button>
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#243D32] bg-[#22382F] px-2.5 py-1 text-[11px] font-medium">
-            <span className={`h-2 w-2 rounded-full ${wsDot}`} />
-            <span>{t.auth.liveSync[wsStatus]}</span>
-          </span>
           <button
             type="button"
             aria-expanded={mobileOpen}
