@@ -2,21 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-bg-primary: #F7F5EF;
+  --color-bg-secondary: #FAF9F5;
+  --color-bg-tertiary: #F2EFE8;
+  --color-sidebar-bg: #16241F;
+  --color-sidebar-hover: #22382F;
+  --color-sidebar-active: #2D4A3E;
+  --color-sidebar-border: #243D32;
+  --color-sidebar-text: #E2E8F0;
+  --color-sidebar-muted: #8FA396;
+  --color-sidebar-icon: #637C6F;
+  --color-accent: #D9714B;
+  --color-accent-hover: #C25F39;
+  --color-accent-subtle: #FAF3EE;
+  --color-accent-text: #B25432;
+  --color-text-primary: #16241F;
+  --color-text-secondary: #4A5568;
+  --color-text-muted: #737167;
+  --color-border: #E6E3DB;
+  --color-success: #1D8374;
+}
+
 @layer base {
   body {
-    font-family: Inter, 'Noto Sans Kannada', system-ui, sans-serif;
-    color: #0F1A14;
-    background-color: #FFFFFF;
+    font-family: Inter, 'Noto Sans Kannada', system-ui, -apple-system, sans-serif;
+    color: var(--color-text-primary);
+    background-color: var(--color-bg-primary);
   }
 
   h1, h2, h3 {
-    font-family: 'Bricolage Grotesque', 'Noto Sans Kannada', system-ui, sans-serif;
-    letter-spacing: -0.02em;
+    font-family: 'Playfair Display', Georgia, 'Noto Sans Kannada', serif;
+    letter-spacing: -0.015em;
   }
 
   button:focus-visible,
   a:focus-visible {
-    outline: 3px solid #E8B33A;
+    outline: 3px solid #D9714B;
     outline-offset: 2px;
   }
 }
@@ -24,21 +46,21 @@
 .leaflet-offline-grid {
   background-color: #EBF2E7 !important;
   background-image:
-    linear-gradient(to right, rgba(18, 61, 43, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(18, 61, 43, 0.08) 1px, transparent 1px);
+    linear-gradient(to right, rgba(22, 36, 31, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 36, 31, 0.08) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
 .plot-label-tooltip {
-  background: rgba(255, 255, 255, 0.92) !important;
-  border: 1px solid #DDE3DA !important;
+  background: rgba(250, 249, 245, 0.94) !important;
+  border: 1px solid #E6E3DB !important;
   border-radius: 10px !important;
-  color: #0F1A14 !important;
+  color: #16241F !important;
   font-family: Inter, 'Noto Sans Kannada', system-ui, sans-serif;
   font-size: 11px !important;
   font-weight: 600 !important;
   padding: 2px 6px !important;
-  box-shadow: 0 1px 4px rgba(15, 26, 20, 0.12) !important;
+  box-shadow: 0 1px 4px rgba(22, 36, 31, 0.12) !important;
 }
 
 @keyframes channelFlow {
