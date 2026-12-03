@@ -89,4 +89,38 @@ def init_db(conn: sqlite3.Connection) -> None:
         );
         """
     )
+
+    _ensure_columns(
+        conn,
+        "plots",
+        {
+            "geometry": "TEXT",
+            "centroid_lat": "REAL",
+            "centroid_lng": "REAL",
+            "distance_m": "REAL",
+            "conveyance_type": "TEXT NOT NULL DEFAULT 'channel'",
+            "geometry_source": "TEXT NOT NULL DEFAULT 'seed'",
+        },
+    )
+    _ensure_columns(
+        conn,
+        "settings",
+        {
+            "borewell_lat": "REAL NOT NULL DEFAULT 14.4644",
+            "borewell_lng": "REAL NOT NULL DEFAULT 75.9218",
+            "borewell_label": "TEXT NOT NULL DEFAULT 'Shared Borewell'",
+        },
+    )
     conn.commit()
+
+
+def _ensure_columns(
+    conn: sqlite3.Connection,
+    table: str,
+    columns: dict[str, str],
+) -> None:
+    """Idempotently add missing columns to an existing SQLite table."""
+    existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    for col_name, col_def in columns.items():
+        if col_name not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_def}")
