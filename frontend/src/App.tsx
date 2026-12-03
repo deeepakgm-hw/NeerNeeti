@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { createPlan, type PlanResponse } from './api/client'
+import { createPlan, replanPlan, type PlanResponse } from './api/client'
+import type { ScenarioKey } from './components/ScenarioToggle'
 import { TopNav, type RouteKey } from './components/TopNav'
+import { DEMO_SCENARIOS } from './constants/scenarios'
 import { useI18n } from './i18n'
 import { Dashboard } from './pages/Dashboard'
 import { About } from './pages/About'
@@ -19,6 +21,68 @@ function initialRouteFromPath(): RouteKey {
 
 export default function App() {
   const [route, setRoute] = useState<RouteKey>(initialRouteFromPath)
+  const [basePlan, setBasePlan] = useState<PlanResponse | null>(null)
+  const [plan, setPlan] = useState<PlanResponse | null>(null)
+  const [scenario, setScenario] = useState<ScenarioKey>('normal')
+  const [replanning, setReplanning] = useState(false)
+  const [replanError, setReplanError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const { t } = useI18n()
+
+  const refreshPlan = async () => {
+    setLoading(true)
+    setError(null)
+    setReplanError(null)
+    try {
+      const data = await createPlan(14)
+      setBasePlan(data)
+      setPlan(data)
+      setScenario('normal')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.common.error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const pickScenario = async (sc: ScenarioKey) => {
+    setScenario(sc)
+    if (!basePlan) return
+    if (sc === 'normal') {
+      setPlan(basePlan)
+      setReplanError(null)
+      return
+    }
+    setReplanning(true)
+    setReplanError(null)
+    try {
+      const nextPlan =
+        sc === 'shortage'
+          ? await replanPlan(basePlan.id, {
+              type: 'shortage',
+              params: { pct: DEMO_SCENARIOS.shortage.pct },
+              at_time_min: DEMO_SCENARIOS.shortage.atTimeMin,
+            })
+          : await replanPlan(basePlan.id, {
+              type: 'power_cut',
+              params: {
+                cut_start_min: DEMO_SCENARIOS.powerCut.cutStartMin,
+                cut_end_min: DEMO_SCENARIOS.powerCut.cutEndMin,
+              },
+              at_time_min: DEMO_SCENARIOS.powerCut.atTimeMin,
+            })
+      setPlan(nextPlan)
+    } catch (err) {
+      setReplanError(err instanceof Error ? err.message : t.common.error)
+    } finally {
+      setReplanning(false)
+    }
+  }
+
+  useEffect(() => {
+    refreshPlan()
+  }, [])
 
   const navigate = (next: RouteKey) => {
     setRoute(next)
@@ -27,38 +91,17 @@ export default function App() {
       window.history.pushState({}, '', targetPath)
     }
   }
-  const [basePlan, setBasePlan] = useState<PlanResponse | null>(null)
-  const [plan, setPlan] = useState<PlanResponse | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const { t } = useI18n()
-
-  const refreshPlan = async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const data = await createPlan(14)
-      setBasePlan(data)
-      setPlan(data)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    refreshPlan()
-  }, [])
 
   if (route === 'dashboard') {
     return (
       <Dashboard
         route={route}
         onNavigate={navigate}
-        basePlan={basePlan}
         plan={plan}
-        setPlan={setPlan}
+        scenario={scenario}
+        replanning={replanning}
+        replanError={replanError}
+        onPickScenario={pickScenario}
         loading={loading}
         error={error}
         onRetry={refreshPlan}
@@ -72,7 +115,15 @@ export default function App() {
         <TopNav route={route} onNavigate={navigate} />
       </div>
       <main>
-        {route === 'map' && <LandMap plan={plan} />}
+        {route === 'map' && (
+          <LandMap
+            plan={plan}
+            scenario={scenario}
+            replanning={replanning}
+            replanError={replanError}
+            onPickScenario={pickScenario}
+          />
+        )}
         {route === 'ledger' && <Ledger onPlanDataChanged={refreshPlan} />}
         {route === 'field' && (
           <FieldUpdate
