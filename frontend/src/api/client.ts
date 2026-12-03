@@ -126,6 +126,12 @@ export async function replanPlan(
   return res.json()
 }
 
+export async function getPlan(planId: number): Promise<PlanResponse> {
+  const res = await fetch(`/api/plan/${planId}`)
+  if (!res.ok) throw new Error(`Failed to load plan (${res.status})`)
+  return res.json()
+}
+
 export interface LedgerPot {
   plot_id: string
   farmer: string
