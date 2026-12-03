@@ -3,6 +3,9 @@
 from datetime import datetime, timezone
 import json
 import sqlite3
+import threading
+
+_SEED_LOCK = threading.Lock()
 
 from .auth import hash_pin
 from .engine.crops import DEFAULT_POWER_WINDOWS, DEFAULT_PUMP_RATE_LPM, DEFAULT_STOCK_L
@@ -20,13 +23,14 @@ from .engine.seed_village import (
 
 def seed_if_empty(conn: sqlite3.Connection) -> None:
     """Populate database with sample village if plots table is empty."""
-    count = conn.execute("SELECT COUNT(*) FROM plots").fetchone()[0]
-    if count == 0:
-        reset_database(conn)
-    else:
-        _backfill_seed_geometries(conn)
-        _backfill_delivery_hashes(conn)
-        _backfill_farmers(conn)
+    with _SEED_LOCK:
+        count = conn.execute("SELECT COUNT(*) FROM plots").fetchone()[0]
+        if count == 0:
+            reset_database(conn)
+        else:
+            _backfill_seed_geometries(conn)
+            _backfill_delivery_hashes(conn)
+            _backfill_farmers(conn)
 
 
 def _backfill_farmers(conn: sqlite3.Connection) -> None:
