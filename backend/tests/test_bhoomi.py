@@ -28,7 +28,7 @@ def test_bhoomi_upload_extract_verify_and_gis(client: TestClient):
 
     up = client.post(
         "/api/bhoomi/upload",
-        data={"language": "en", "plot_id": "A"},
+        data={"language": "en"},
         files={"document": ("rtc_142_3A.txt", sample_doc, "text/plain")},
     )
     assert up.status_code == 200
@@ -64,3 +64,23 @@ def test_bhoomi_upload_extract_verify_and_gis(client: TestClient):
     assert gis.status_code == 200
     assert gis.json()["survey_number"] == "145/2"
     assert gis.json()["geometry"]["type"] == "Polygon"
+
+    # Onboard verified land record into NeerNeeti Water Allocation
+    onb = client.post(
+        f"/api/bhoomi/records/{rec_id}/onboard",
+        json={"crop_key": "ragi", "soil_key": "red_loam", "stage": "development"},
+    )
+    assert onb.status_code == 200
+    assert onb.json()["status"] == "onboarded"
+    assert onb.json()["plot_id"] == "G"
+
+    # New parcel appears in NeerNeeti water plan
+    plan = client.post("/api/plan").json()
+    assert any(p["id"] == "G" and p["farmer"] == "Ramesh Gowda" for p in plan["plots"])
+
+    # Stats & audit trail reflect the processed + onboarded record
+    stats = client.get("/api/bhoomi/stats").json()
+    assert stats["total_processed"] == 1
+    assert stats["verified_count"] == 1
+    audit = client.get("/api/bhoomi/audit-trail").json()
+    assert any(a["action"] == "ONBOARDED_TO_WATER" for a in audit["audit_logs"])
