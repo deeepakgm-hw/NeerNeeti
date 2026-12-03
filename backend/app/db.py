@@ -112,6 +112,14 @@ def init_db(conn: sqlite3.Connection) -> None:
             "tail_end_shield": "INTEGER NOT NULL DEFAULT 0",
         },
     )
+    _ensure_columns(
+        conn,
+        "deliveries",
+        {
+            "prev_hash": "TEXT",
+            "entry_hash": "TEXT",
+        },
+    )
     conn.commit()
 
 
