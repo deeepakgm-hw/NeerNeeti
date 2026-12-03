@@ -83,6 +83,7 @@ export interface PlanResponse {
   replan_event?: ReplanEvent
   quorum?: number
   agree_count?: number
+  weights?: Record<keyof NeedBreakdown, number>
   votes?: VoteEntry[]
 }
 
@@ -207,19 +208,28 @@ export async function logDeliveries(
 }
 
 export interface BenchmarkMetrics {
-  critical_unmet_L: number
+  critical_deficit_litre_days: number
+  total_deficit_litre_days: number
+  critical_need_met_pct: number
+  total_need_met_pct: number
   fairness_gap: number
   stress_plot_days: number
   water_beyond_need_L: number
+  supply_unused_L: number
 }
 
 export interface BenchmarkResults {
   label: string
+  deficit_explanation: string
   days: number
   seed: number
   scenarios: Record<
     'normal' | 'shortage' | 'power_cut',
-    { fixed_rotation: BenchmarkMetrics; neerneeti: BenchmarkMetrics }
+    {
+      neerneeti: BenchmarkMetrics
+      area_proportional: BenchmarkMetrics
+      fixed_rotation: BenchmarkMetrics
+    }
   >
 }
 
