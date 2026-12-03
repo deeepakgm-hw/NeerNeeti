@@ -104,6 +104,7 @@ def _load_settings(conn: sqlite3.Connection) -> dict[str, Any]:
         "stock_L": row["stock_L"],
         "quorum": row["quorum"],
         "tail_end_shield": bool(row["tail_end_shield"]) if "tail_end_shield" in row.keys() else False,
+        "lifeline_pct": float(row["lifeline_pct"]) if "lifeline_pct" in row.keys() else 0.0,
     }
 
 
@@ -148,6 +149,7 @@ def _build_plan_payload(
     _, nudges = compute_debts_and_nudges(ratios, nudge_cap=settings["nudge_cap"])
 
     demands: dict[str, float] = {}
+    min_allocations: dict[str, float] = {}
     priorities: dict[str, float] = {}
     computed: dict[str, dict[str, Any]] = {}
 
@@ -179,12 +181,20 @@ def _build_plan_payload(
         demands[pid] = pump_demand_l
         priorities[pid] = prio
         crop = CROPS[r["crop_key"]]
+        lifeline_min = (
+            pump_demand_l * settings["lifeline_pct"]
+            if crop.is_perennial and settings["lifeline_pct"] > 0.0
+            else 0.0
+        )
+        min_allocations[pid] = lifeline_min
         computed[pid] = {
             "id": pid,
             "farmer": r["farmer"],
             "crop_key": r["crop_key"],
             "crop_en": crop.name_en,
             "crop_kn": crop.name_kn,
+            "is_perennial": crop.is_perennial,
+            "lifeline_min_L": round(lifeline_min, 1),
             "area_acre": r["area_acre"],
             "soil_key": r["soil_key"],
             "stage": r["stage"],
@@ -219,7 +229,7 @@ def _build_plan_payload(
     window_cap_L = sum(max(0, e - s) for s, e in windows) * pump_rate
     supply_L = compute_supply_cap_L(windows, pump_rate, stock_L)
 
-    alloc = allocate_water(demands, priorities, supply_L)
+    alloc = allocate_water(demands, priorities, supply_L, min_allocations_L=min_allocations)
     turns = schedule_turns(alloc, priorities, windows, pump_rate)
 
     plot_list: list[dict[str, Any]] = []
@@ -244,6 +254,7 @@ def _build_plan_payload(
         "rain_next_48h_mm": weather["rain_next_48h_mm"],
         "quorum": settings["quorum"],
         "tail_end_shield": settings["tail_end_shield"],
+        "lifeline_pct": settings["lifeline_pct"],
         "weights": settings["weights"],
         "supply_summary": {
             "supply_L": round(supply_L, 1),
