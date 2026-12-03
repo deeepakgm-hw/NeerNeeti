@@ -46,6 +46,24 @@ export interface SupplySummary {
   critical_total: number
 }
 
+export interface Receipt {
+  plot: string
+  farmer: string
+  before_L: number
+  after_L: number
+  delta_L: number
+  cause: string
+  text_en: string
+  text_kn: string
+}
+
+export interface ReplanEvent {
+  type: 'shortage' | 'power_cut' | 'pump_derate'
+  at_time_min: number
+  cause_en: string
+  cause_kn: string
+}
+
 export interface PlanResponse {
   id: number
   status: 'draft' | 'confirmed'
@@ -55,7 +73,8 @@ export interface PlanResponse {
   rain_next_48h_mm: number
   supply_summary: SupplySummary
   plots: PlotPlan[]
-  receipts: unknown[]
+  receipts: Receipt[]
+  replan_event?: ReplanEvent
 }
 
 export async function createPlan(ledgerDays: 7 | 14 = 14): Promise<PlanResponse> {
@@ -66,6 +85,25 @@ export async function createPlan(ledgerDays: 7 | 14 = 14): Promise<PlanResponse>
   })
   if (!res.ok) {
     throw new Error(`Failed to generate plan (${res.status})`)
+  }
+  return res.json()
+}
+
+export async function replanPlan(
+  planId: number,
+  body: {
+    type: 'shortage' | 'power_cut' | 'pump_derate'
+    params: Record<string, number>
+    at_time_min: number
+  },
+): Promise<PlanResponse> {
+  const res = await fetch(`/api/plan/${planId}/replan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    throw new Error(`Failed to replan (${res.status})`)
   }
   return res.json()
 }

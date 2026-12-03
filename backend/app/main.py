@@ -363,10 +363,13 @@ def replan(
     new_payload["replan_event"] = res["event"]
     total_alloc = sum(p["litres"] for p in res["plots"])
     total_demand = new_payload["supply_summary"]["total_demand_L"]
+    active_windows = res["active_windows"]
     new_summary = dict(new_payload["supply_summary"])
+    new_summary["supply_L"] = round(res["delivered_before_total_L"] + res["remaining_supply_L"], 1)
     new_summary["total_allocated_L"] = round(total_alloc, 1)
     new_summary["covered_pct"] = round(100.0 * total_alloc / total_demand, 1) if total_demand > 0 else 100.0
-    new_summary["windows"] = [list(w) for w in res["remaining_windows"]]
+    new_summary["windows"] = [list(w) for w in active_windows]
+    new_summary["pump_hours"] = round(sum(max(0, e - s) for s, e in active_windows) / 60.0, 1)
     new_summary["effective_pump_rate_lpm"] = res["effective_pump_rate_lpm"]
     new_payload["supply_summary"] = new_summary
 

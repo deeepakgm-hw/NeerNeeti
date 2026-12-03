@@ -1,15 +1,17 @@
-import type { PlotPlan } from '../api/client'
+import type { PlotPlan, Receipt } from '../api/client'
 import { useI18n } from '../i18n'
 import { TIER_COLORS, formatLitres, formatMinutes } from '../utils/format'
 
 interface TurnListProps {
   plots: PlotPlan[]
+  receipts?: Receipt[]
   selectedPlotId: string
   onSelectPlot: (id: string) => void
 }
 
-export function TurnList({ plots, selectedPlotId, onSelectPlot }: TurnListProps) {
+export function TurnList({ plots, receipts = [], selectedPlotId, onSelectPlot }: TurnListProps) {
   const { lang, t } = useI18n()
+  const receiptByPlot = new Map(receipts.map((r) => [r.plot, r]))
 
   return (
     <div className="flex flex-col gap-3">
@@ -55,11 +57,19 @@ export function TurnList({ plots, selectedPlotId, onSelectPlot }: TurnListProps)
               </div>
             </div>
 
-            {p.nudge >= 0.005 && (
-              <span className="inline-flex self-start rounded-pill bg-turmeric/20 px-3 py-0.5 text-xs font-semibold text-ink">
-                {t.turns.nudgeBadge} +{p.nudge.toFixed(2)}
-              </span>
-            )}
+            <div className="flex flex-wrap gap-1.5">
+              {p.nudge >= 0.005 && (
+                <span className="inline-flex self-start rounded-pill bg-turmeric/20 px-3 py-0.5 text-xs font-semibold text-ink">
+                  {t.turns.nudgeBadge} +{p.nudge.toFixed(2)}
+                </span>
+              )}
+              {receiptByPlot.has(p.id) && (
+                <span className="inline-flex self-start rounded-pill bg-forest px-3 py-0.5 text-xs font-semibold text-offwhite">
+                  {t.turns.changedBadge}: {formatLitres(receiptByPlot.get(p.id)!.before_L)} L →{' '}
+                  {formatLitres(receiptByPlot.get(p.id)!.after_L)} L
+                </span>
+              )}
+            </div>
 
             {isOpen && (
               <div className="w-full border-t border-dashed border-line pt-2.5 text-sm text-ink">

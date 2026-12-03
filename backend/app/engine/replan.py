@@ -99,6 +99,12 @@ def replan_from_event(
         cause_kn = f"ಪಂಪ್ ಸಾಮರ್ಥ್ಯ {pct_int}% ಕಡಿಮೆಯಾಗಿದೆ"
 
     rem_windows_int = [(int(round(s)), int(round(e))) for s, e in rem_windows if e > s]
+    active_windows_int: list[tuple[int, int]] = []
+    for ws, we in power_windows:
+        if ws < at_time_min:
+            active_windows_int.append((int(ws), int(min(we, at_time_min))))
+    active_windows_int.extend(rem_windows_int)
+
     rem_supply_L = compute_supply_cap_L(rem_windows_int, rem_rate, rem_stock)
     rem_alloc = allocate_water(rem_demands, priorities, rem_supply_L)
     rem_turns = schedule_turns(rem_alloc, priorities, rem_windows_int, rem_rate)
@@ -143,8 +149,10 @@ def replan_from_event(
     return {
         "plots": updated_plots,
         "receipts": receipts,
+        "delivered_before_total_L": round(total_delivered_before, 1),
         "remaining_supply_L": round(rem_supply_L, 1),
         "remaining_windows": rem_windows_int,
+        "active_windows": active_windows_int,
         "effective_pump_rate_lpm": rem_rate,
         "event": {
             "type": event_type,

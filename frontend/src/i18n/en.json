@@ -12,13 +12,14 @@
   "hero": {
     "title": "Six farmers. One borewell. A fair turn for every field.",
     "subtitle": "NeerNeeti plans who gets water, how much and when, then explains why. It recommends. The group decides.",
-    "scenarioLabel": "What-if scenario (preview)",
+    "scenarioLabel": "What-if scenario",
     "scenarios": {
       "normal": "Normal supply",
       "shortage": "30% less water",
       "cut": "Power cut to 08:30"
     },
-    "placeholderNote": "What-if replanning activates in Step 5."
+    "replannedAt": "PowerPulse replanned at",
+    "draftNote": "Draft plan, no changes yet."
   },
   "honesty": {
     "sampleBanner": "Sample data & simulation mode · Crop and soil parameters are illustrative starting values, not agronomic advice. Decision support only — never controls pumps.",
@@ -48,7 +49,9 @@
     "noTurn": "No turn today",
     "whyTitle": "Why this turn.",
     "nudgeBadge": "FairShare nudge",
-    "confidence": "Confidence"
+    "confidence": "Confidence",
+    "changedBadge": "Changed",
+    "receiptsTitle": "PowerPulse receipts"
   },
   "breakdown": {
     "title": "NeedScore breakdown",

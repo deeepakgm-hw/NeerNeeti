@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import heroImg from '../assets/2e3b901b0c8f32292eba9e42c31f152b.jpg'
-import { createPlan, type PlanResponse } from '../api/client'
+import { createPlan, replanPlan, type PlanResponse } from '../api/client'
 import { NeedScoreBreakdown } from '../components/NeedScoreBreakdown'
 import { SabhaLoop } from '../components/SabhaLoop'
 import { TopNav, type RouteKey } from '../components/TopNav'
 import { TurnList } from '../components/TurnList'
 import { WaterClock } from '../components/WaterClock'
 import { useI18n } from '../i18n'
+import { formatMinutes } from '../utils/format'
 
 interface DashboardProps {
   route: RouteKey
@@ -14,19 +15,23 @@ interface DashboardProps {
 }
 
 export function Dashboard({ route, onNavigate }: DashboardProps) {
-  const { t } = useI18n()
+  const { lang, t } = useI18n()
+  const [basePlan, setBasePlan] = useState<PlanResponse | null>(null)
   const [plan, setPlan] = useState<PlanResponse | null>(null)
   const [loading, setLoading] = useState(true)
+  const [replanning, setReplanning] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [selectedPlotId, setSelectedPlotId] = useState<string>('A')
-  const [scenarioPlaceholder, setScenarioPlaceholder] = useState<'normal' | 'shortage' | 'cut'>('normal')
+  const [scenario, setScenario] = useState<'normal' | 'shortage' | 'cut'>('normal')
 
   const loadPlan = () => {
     setLoading(true)
     setError(null)
     createPlan(14)
       .then((data) => {
+        setBasePlan(data)
         setPlan(data)
+        setScenario('normal')
         if (data.plots.length > 0) {
           setSelectedPlotId(data.plots[0].id)
         }
@@ -38,6 +43,36 @@ export function Dashboard({ route, onNavigate }: DashboardProps) {
   useEffect(() => {
     loadPlan()
   }, [])
+
+  const pickScenario = async (sc: 'normal' | 'shortage' | 'cut') => {
+    setScenario(sc)
+    if (!basePlan) return
+    if (sc === 'normal') {
+      setPlan(basePlan)
+      return
+    }
+    setReplanning(true)
+    setError(null)
+    try {
+      const nextPlan =
+        sc === 'shortage'
+          ? await replanPlan(basePlan.id, {
+              type: 'shortage',
+              params: { pct: 0.3 },
+              at_time_min: 485,
+            })
+          : await replanPlan(basePlan.id, {
+              type: 'power_cut',
+              params: { cut_start_min: 485, cut_end_min: 510 },
+              at_time_min: 485,
+            })
+      setPlan(nextPlan)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.common.error)
+    } finally {
+      setReplanning(false)
+    }
+  }
 
   const selectedPlot = plan?.plots.find((p) => p.id === selectedPlotId) ?? plan?.plots[0]
 
@@ -71,13 +106,14 @@ export function Dashboard({ route, onNavigate }: DashboardProps) {
               className="flex flex-wrap gap-2 rounded-pill bg-white/10 p-2"
             >
               {(['normal', 'shortage', 'cut'] as const).map((sc) => {
-                const active = scenarioPlaceholder === sc
+                const active = scenario === sc
                 return (
                   <button
                     key={sc}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => setScenarioPlaceholder(sc)}
+                    disabled={replanning || !basePlan}
+                    onClick={() => pickScenario(sc)}
                     className={`min-h-[44px] rounded-pill px-5 text-sm font-semibold transition ${
                       active
                         ? 'bg-offwhite text-forest'
@@ -89,9 +125,6 @@ export function Dashboard({ route, onNavigate }: DashboardProps) {
                 )
               })}
             </div>
-            {scenarioPlaceholder !== 'normal' && (
-              <span className="text-xs text-turmeric">{t.hero.placeholderNote}</span>
-            )}
           </div>
         </div>
 
@@ -172,6 +205,13 @@ export function Dashboard({ route, onNavigate }: DashboardProps) {
             <p className="mx-auto mt-3 max-w-xl text-center text-sm text-muted sm:text-base">
               {t.clock.subtitle}
             </p>
+            <p role="status" className="mt-3 text-center text-sm font-semibold text-tealwater">
+              {plan.replan_event
+                ? `${t.hero.replannedAt} ${formatMinutes(plan.replan_event.at_time_min)} · ${
+                    lang === 'en' ? plan.replan_event.cause_en : plan.replan_event.cause_kn
+                  }`
+                : t.hero.draftNote}
+            </p>
 
             <div className="mt-8 grid items-start gap-8 lg:grid-cols-12">
               <div className="min-w-0 lg:col-span-5">
@@ -188,11 +228,30 @@ export function Dashboard({ route, onNavigate }: DashboardProps) {
               <div className="min-w-0 lg:col-span-7">
                 <TurnList
                   plots={plan.plots}
+                  receipts={plan.receipts}
                   selectedPlotId={selectedPlotId}
                   onSelectPlot={setSelectedPlotId}
                 />
               </div>
             </div>
+
+            {plan.receipts.length > 0 && (
+              <div className="mt-8 rounded-card border border-line bg-cardbg p-6">
+                <h3 className="font-display text-xl font-bold text-forest">
+                  {t.turns.receiptsTitle} ({plan.receipts.length})
+                </h3>
+                <ul className="mt-3 space-y-2 text-sm text-ink">
+                  {plan.receipts.map((r) => (
+                    <li
+                      key={r.plot}
+                      className="rounded-xl border border-line bg-white px-4 py-2.5 font-medium"
+                    >
+                      {lang === 'en' ? r.text_en : r.text_kn}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {selectedPlot && (
               <div className="mt-8">
