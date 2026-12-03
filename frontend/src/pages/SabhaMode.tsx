@@ -40,7 +40,7 @@ export function SabhaMode({ plan, onPlanConfirmed, onDeliveriesLogged }: SabhaMo
     plan.plots.forEach((p) => {
       initialVotes[p.id] = 'none'
       initialConcerns[p.id] = ''
-      initialDeliv[p.id] = String(Math.round(p.litres))
+      initialDeliv[p.id] = String(Math.round(p.field_litres ?? p.litres))
     })
     plan.votes?.forEach((v) => {
       initialVotes[v.plot_id] = v.vote
