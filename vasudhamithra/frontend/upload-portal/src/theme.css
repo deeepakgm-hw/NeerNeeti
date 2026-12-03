@@ -1,0 +1,64 @@
+/**
+ * VasudhaMithra Design System Tokens & Theme Variables
+ *
+ * NOTE: This file is mirrored across:
+ *   - frontend/upload-portal/src/theme.css
+ *   - frontend/dashboard/src/theme.css
+ *
+ * Both files must remain strictly synchronized.
+ * Verify sync with: python scripts/check_theme_sync.py
+ */
+
+:root {
+  /* Core palette */
+  --color-bg-primary: #F7F5EF;      /* cream background */
+  --color-bg-secondary: #FAF9F5;    /* lighter card background */
+  --color-bg-tertiary: #F2EFE8;     /* inner container / table / input background */
+  --color-sidebar-bg: #16241F;      /* dark forest green */
+  --color-sidebar-hover: #22382F;
+  --color-sidebar-active: #2D4A3E;
+  --color-sidebar-border: #243D32;
+  --color-sidebar-text: #E2E8F0;
+  --color-sidebar-muted: #8FA396;
+  --color-sidebar-icon: #637C6F;
+
+  /* Brand / Accent */
+  --color-accent: #D9714B;          /* terracotta/coral */
+  --color-accent-hover: #C25F39;
+  --color-accent-subtle: #FAF3EE;
+  --color-accent-text: #B25432;     /* darkened terracotta: 4.58:1 contrast on #F7F5EF (passes WCAG AA >= 4.5:1) */
+
+  /* Text */
+  --color-text-primary: #16241F;    /* dark forest for primary text on light bg */
+  --color-text-secondary: #4A5568;
+  --color-text-muted: #737167;
+  --color-text-light: #F7F5EF;
+  --color-label-muted: #8A8578;     /* warm charcoal/slate for section eyebrow labels */
+  --color-role-tag: #4A5568;        /* cool slate for user role tag */
+
+  /* Typography */
+  --font-serif: 'Playfair Display', Georgia, Cambria, serif;
+  --font-sans: 'Inter', 'Noto Sans Kannada', 'Noto Sans Devanagari', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Bengali', system-ui, -apple-system, sans-serif;
+
+  /* Borders */
+  --color-border: #E6E3DB;          /* card/divider border */
+  --color-border-subtle: #EAE7DF;
+  --color-border-strong: #DDD9CE;
+
+  /* Semantic / Status (triads: text, bg, border) */
+  --color-success: #1D8374;         /* sage-teal */
+  --color-success-bg: #EBF7F2;
+  --color-success-border: #C5E8D9;
+
+  --color-warning: #92400E;         /* deep amber: 5.69:1 contrast on #FDE68A (passes WCAG AA >= 4.5:1) */
+  --color-warning-bg: #FDE68A;
+  --color-warning-border: #FCD34D;
+
+  --color-error: #DC2626;
+  --color-error-bg: #FEF2F2;
+  --color-error-border: #FECACA;
+
+  --color-info: #1D8374;            /* map teal */
+  --color-info-bg: #E6F4F1;
+  --color-info-border: #B2DDD6;
+}

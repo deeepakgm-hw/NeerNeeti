@@ -1,0 +1,26 @@
+{
+  "vasudha_bearer_861245cc5f203dc2c76ce28661e10b078494978e": {
+    "email": "officer@revenue.gov.in",
+    "phone": "+919876543210",
+    "xRole": "officer",
+    "actor": "Officer (Revenue Officer)",
+    "issued_at": 1789299228.44075,
+    "expires_at": 1789328028.44075
+  },
+  "vasudha_bearer_592c63be77cd77f97242780384f02595a575a896": {
+    "email": "vasudhamithra@gmail.com",
+    "phone": "+919876543210",
+    "xRole": "admin",
+    "actor": "Vasudhamithra (Chief Registrar - Higher Official)",
+    "issued_at": 1789299292.8703709,
+    "expires_at": 1789328092.8703709
+  },
+  "vasudha_bearer_9fc1aeb4aa5dbb198d4dd9884919f5e437424961": {
+    "email": "vasudhamithra@gmail.com",
+    "phone": "+919876543210",
+    "xRole": "admin",
+    "actor": "Vasudhamithra (Chief Registrar - Higher Official)",
+    "issued_at": 1789299295.803526,
+    "expires_at": 1789328095.803526
+  }
+}
