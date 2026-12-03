@@ -1,23 +1,27 @@
-import type { PlotPlan } from '../api/client'
+import type { NeedBreakdown, PlotPlan } from '../api/client'
 import { useI18n } from '../i18n'
 import { TIER_COLORS } from '../utils/format'
 
 interface NeedScoreBreakdownProps {
   plot: PlotPlan
+  weights?: Record<keyof NeedBreakdown, number>
 }
 
-const FACTOR_META: { key: keyof PlotPlan['breakdown']; weightPct: number }[] = [
-  { key: 'M', weightPct: 30 },
-  { key: 'G', weightPct: 25 },
-  { key: 'C', weightPct: 20 },
-  { key: 'R', weightPct: 15 },
-  { key: 'T', weightPct: 10 },
-]
+const DEFAULT_WEIGHTS: Record<keyof NeedBreakdown, number> = {
+  M: 0.3,
+  G: 0.25,
+  C: 0.2,
+  R: 0.15,
+  T: 0.1,
+}
 
-export function NeedScoreBreakdown({ plot }: NeedScoreBreakdownProps) {
+const FACTOR_KEYS: (keyof NeedBreakdown)[] = ['M', 'G', 'C', 'R', 'T']
+
+export function NeedScoreBreakdown({ plot, weights }: NeedScoreBreakdownProps) {
   const { lang, t } = useI18n()
   const col = TIER_COLORS[plot.tier]
   const cropName = lang === 'en' ? plot.crop_en : plot.crop_kn
+  const activeWeights = weights ?? DEFAULT_WEIGHTS
 
   return (
     <div className="rounded-card border border-line bg-white p-6">
@@ -39,7 +43,8 @@ export function NeedScoreBreakdown({ plot }: NeedScoreBreakdownProps) {
       </div>
 
       <div className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
-        {FACTOR_META.map(({ key, weightPct }) => {
+        {FACTOR_KEYS.map((key) => {
+          const weightPct = Math.round((activeWeights[key] ?? 0) * 100)
           const val = plot.breakdown[key]
           const pct = Math.round(val * 100)
           return (

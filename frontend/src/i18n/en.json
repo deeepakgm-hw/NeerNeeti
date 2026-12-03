@@ -3,6 +3,7 @@
   "brandKn": "ನೀರುನೀತಿ",
   "nav": {
     "dashboard": "Dashboard",
+    "map": "Land Map",
     "ledger": "Fairness Ledger",
     "field": "Field Update",
     "farmer": "Farmer View",
@@ -55,7 +56,15 @@
     "nudgeBadge": "FairShare nudge",
     "confidence": "Confidence",
     "changedBadge": "Changed",
-    "receiptsTitle": "PowerPulse receipts"
+    "receiptsTitle": "PowerPulse receipts",
+    "tailEndShield": "Tail-End Shield",
+    "tailEndShieldOn": "On (distance loss active)",
+    "tailEndShieldOff": "Off",
+    "tailEndNote": "Illustrative conveyance loss (6%/100m channel, 1%/100m pipe). Fairness measured at field.",
+    "atField": "At field",
+    "lifelineLabel": "Perennial lifeline",
+    "lifelineChip": "Perennial lifeline",
+    "lifelineNote": "Group-set minimum share for perennial crops like areca (illustrative rule)."
   },
   "breakdown": {
     "title": "NeedScore breakdown",
@@ -75,7 +84,7 @@
       { "kn": "ಗಮನಿಸಿ", "title": "Observe", "desc": "Update each plot: crop, stage, soil moisture, last watering. Weather comes from a free forecast." },
       { "kn": "ಯೋಜನೆ", "title": "Plan", "desc": "Score each plot, split the water, fit turns into the hours the pump has power." },
       { "kn": "ಚರ್ಚೆ", "title": "Discuss", "desc": "Try what-ifs: normal supply, 30% less water, a power cut." },
-      { "kn": "ಒಪ್ಪಿಗೆ", "title": "Approve", "desc": "Farmers agree or raise a concern. A majority of 4 of 6 confirms." },
+      { "kn": "ಒಪ್ಪಿಗೆ", "title": "Approve", "desc": "Farmers agree or raise a concern. A group majority confirms." },
       { "kn": "ವಿತರಣೆ", "title": "Deliver", "desc": "Log the litres actually pumped. It feeds tomorrow's fairness." }
     ]
   },
@@ -101,19 +110,32 @@
     "runBenchmark": "Run benchmark",
     "runningBenchmark": "Running 30-day simulation...",
     "simLabel": "Simulation, not a field result",
-    "fixedPolicy": "Fixed rotation",
     "neerPolicy": "NeerNeeti",
+    "areaPolicy": "Area split",
+    "fixedPolicy": "Fixed rota",
+    "deficitNote": "Sum over days of each plot's standing deficit. A deficit that lasts several days is counted each day.",
+    "tradeoffSummary": "Across all 30-day scenarios, NeerNeeti serves more Critical-tier crop need (19.4% vs 14.2% fixed and 9.3% area split in normal supply), achieves the lowest fairness gap, and wastes 0 L beyond soil capacity. However, it records more stress plot-days (42 vs 35 fixed in normal) and lower total need met (12.0% vs 15.3% area split) because it concentrates scarce water on Critical plots while low-priority plots like Savitha's groundnut (D) cross RAW.",
     "metrics": {
-      "critical_unmet_L": "Critical unmet (L)",
+      "critical_deficit_litre_days": "Critical deficit (L-days)",
+      "total_deficit_litre_days": "Total deficit (L-days)",
+      "critical_need_met_pct": "Critical need met (%)",
+      "total_need_met_pct": "Total need met (%)",
       "fairness_gap": "Fairness gap",
       "stress_plot_days": "Stress plot-days",
-      "water_beyond_need_L": "Water beyond need (L)"
+      "water_beyond_need_L": "Water beyond need (L)",
+      "supply_unused_L": "Supply unused (L)"
     },
     "scenarios": {
       "normal": "Normal",
       "shortage": "30% Shortage",
       "power_cut": "Power cut"
-    }
+    },
+    "passbookTitle": "Tamper-evident Passbook (SHA-256)",
+    "passbookNote": "Tamper-evident SHA-256 hash chain — not tamper-proof, not a blockchain.",
+    "passbookValid": "Hash chain intact",
+    "passbookBroken": "Tamper detected at entry",
+    "verifyChain": "Verify chain",
+    "tamperDemo": "DEMO-ONLY: Simulate tamper"
   },
   "field": {
     "title": "Touch the soil",
@@ -128,7 +150,20 @@
     "probePlaceholder": "e.g. 21.5 (gives High confidence)",
     "save": "Save & refresh plan",
     "savedMsg": "Updated! Plan refreshed.",
-    "backToDash": "View updated plan"
+    "backToDash": "View updated plan",
+    "photoAssistTitle": "Soil Photo Assist (Optional)",
+    "photoAssistSubtitle": "Take a root-zone soil photo. NeerNeeti suggests a moisture state; you always confirm.",
+    "calibrationNeeded": "Calibration needed: capture a dry and wet reference photo for this plot first.",
+    "calibrateDry": "Calibrate Dry",
+    "calibrateWet": "Calibrate Wet",
+    "takePhoto": "Take or upload soil photo",
+    "qualityFailed": "Photo quality check failed:",
+    "photoHint": "Suggested moisture from calibrated photo:",
+    "suggestedState": "Suggested state",
+    "confidence": "Confidence",
+    "accept": "Accept suggestion",
+    "calibrating": "Calibrating reference",
+    "calibrationTips": "Use natural daylight, avoid shadows/leaves, and fill the frame with root-zone soil."
   },
   "farmerView": {
     "title": "Farmer View",
@@ -152,8 +187,8 @@
   "sabhaMode": {
     "title": "NeerNeeti recommends. The Sabha decides.",
     "subtitle": "Tap a farmer to cycle: No vote → Agree → Concern.",
-    "morningLane": "Morning window (06:00–10:00)",
-    "eveningLane": "Evening window (18:00–20:00)",
+    "morningLane": "Morning window",
+    "eveningLane": "Evening window",
     "states": {
       "none": "No vote yet",
       "agree": "Agrees",
@@ -173,6 +208,50 @@
     "logDeliveries": "Log deliveries",
     "deliverSaved": "Deliveries logged! Tomorrow's fairness ledger is updated."
   },
+  "map": {
+    "title": "Jala-Naksha · Village Land Map",
+    "subtitle": "Six plots around one shared borewell, coloured by NeedScore tier. Click a field to inspect its turn.",
+    "offlineBadge": "Offline map",
+    "tryTilesAgain": "Try tiles again",
+    "farChip": "Far from borewell",
+    "distanceLabel": "Distance from borewell",
+    "areaLabel": "Area",
+    "acresUnit": "acres",
+    "stageLabel": "Stage",
+    "fairnessPot": "Fairness pot (14d)",
+    "allocatedLabel": "Allocated today",
+    "slotLabel": "Time slot",
+    "selectPrompt": "Tap any plot on the map to inspect its NeedScore, reason, and fairness pot.",
+    "openFromDash": "Open Jala-Naksha Land Map",
+    "openFromDashSub": "See all six plots around the borewell coloured by urgency.",
+    "timeSliderLabel": "Irrigation time",
+    "play": "Play",
+    "pause": "Pause",
+    "speedNote": "1 hr / 3s",
+    "receivingNow": "Receiving water",
+    "pumpOff": "Pump off (no power)",
+    "idleWindow": "Pump on (no turn scheduled)",
+    "planTimeTitle": "Plan time · Litres delivered so far",
+    "setBorewell": "Set borewell here",
+    "setBorewellHint": "Pan to farmland, not the city, before setting the borewell. Click map to place.",
+    "confirmBorewell": "Move the borewell and sample village here?",
+    "resetVillage": "Reset village location",
+    "drawField": "Draw field",
+    "drawHint": "Click map to add corners. Double-click or press Finish (min 3 points).",
+    "undoPoint": "Undo point",
+    "finishDraw": "Finish",
+    "cancel": "Cancel",
+    "newPlotTitle": "New field details",
+    "farmerName": "Farmer name",
+    "cropLabel": "Crop",
+    "soilLabel": "Soil",
+    "conveyanceLabel": "Conveyance",
+    "saveField": "Create plot",
+    "nearBorewellTitle": "Plots near the borewell",
+    "legendTitle": "Map legend",
+    "legendChannel": "Animated teal line = active water flow",
+    "legendFar": "Far from borewell (2 farthest plots)"
+  },
   "about": {
     "title": "About NeerNeeti & Honest Limits",
     "summary": "NeerNeeti (ನೀರುನೀತಿ) is a decision-support tool for six farmers sharing one borewell. We found no direct equivalent of this combination: NeedScore urgency, FairShare Ledger nudges, OR-Tools allocation, PowerPulse replanning, and Sabha Mode group approval.",
@@ -182,7 +261,9 @@
       "Benchmark numbers come from a 30-day simulation, not a field trial. We do not claim proven water savings.",
       "NeerNeeti is decision support only. It never controls pumps.",
       "Hand-feel soil moisture is approximate, which is why each turn carries a data-confidence flag.",
-      "Kannada text is marked for native speaker review."
+      "Kannada text is marked for native speaker review.",
+      "Sample village is fictional; distances and layout are illustrative.",
+      "OpenStreetMap tile-provider terms apply; heavy production use requires a dedicated tile provider."
     ],
     "relatedTitle": "Related work & credits",
     "related": [
@@ -196,6 +277,51 @@
     "loading": "Loading plan...",
     "error": "Could not load plan from backend.",
     "retry": "Retry",
+    "cancel": "Cancel",
     "comingSoon": "This screen will be built in the next step."
+  },
+  "auth": {
+    "loginTitle": "Village Borewell Access",
+    "loginSubtitle": "Local offline session for the shared-borewell group.",
+    "demoNotice": "Demo / Local Only — PINs and role switching run locally on this server without external accounts or OTP.",
+    "coordinatorTab": "Water Coordinator",
+    "farmerTab": "Individual Farmer",
+    "pinLabel": "Local PIN",
+    "coordinatorPinHint": "Demo Coordinator PIN: 0000",
+    "farmerPinHint": "Demo Farmer PIN: 1234",
+    "selectFarmer": "Select farmer",
+    "signInBtn": "Sign in",
+    "oneTapCoord": "1-Tap Coordinator Demo",
+    "oneTapFarmer": "1-Tap Farmer Entry",
+    "continueDemo": "Continue to Dashboard",
+    "switchRole": "Switch Role",
+    "signInLink": "Login",
+    "logout": "Logout",
+    "coordinatorBadge": "Coordinator",
+    "farmerBadge": "Farmer",
+    "liveSync": {
+      "live": "Live",
+      "reconnecting": "Reconnecting",
+      "offline": "Offline"
+    }
+  },
+  "addFarmer": {
+    "btn": "+ Add Farmer",
+    "title": "Add Farmer to Shared Borewell",
+    "subtitle": "Onboard a new plot on the single borewell. Map polygon is optional and can be drawn later.",
+    "nameLabel": "Farmer name",
+    "phoneLabel": "Phone (optional)",
+    "cropLabel": "Crop",
+    "stageLabel": "Growth stage",
+    "soilLabel": "Soil type",
+    "areaLabel": "Area (acres)",
+    "conveyanceLabel": "Conveyance",
+    "distanceLabel": "Distance from borewell (m, optional)",
+    "notesLabel": "Notes (optional)",
+    "submitBtn": "Add farmer & replan",
+    "cancelBtn": "Cancel",
+    "unmappedBadge": "Location not mapped",
+    "voteAgree": "Agree to plan",
+    "voteConcern": "Raise concern"
   }
 }

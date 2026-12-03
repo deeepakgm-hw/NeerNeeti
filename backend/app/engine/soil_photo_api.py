@@ -9,12 +9,15 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 import sqlite3
 
-from app.db import get_connection
+from app.db import get_connection, init_db
 from app.engine.soil_photo import extract_features, quality_check, wetness_from_features
 from app.engine.crops import compute_raw_mm
+from app.seed import seed_if_empty
 
 def get_db():
     conn = get_connection()
+    init_db(conn)
+    seed_if_empty(conn)
     try:
         yield conn
     finally:

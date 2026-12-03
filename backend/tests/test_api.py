@@ -23,6 +23,8 @@ def test_generate_and_get_plan(client: TestClient) -> None:
     data = resp.json()
     assert data["status"] == "draft"
     assert data["weather_source"] in ("live", "cache", "sample")
+    assert data["quorum"] == 4
+    assert set(data["weights"].keys()) == {"M", "G", "C", "R", "T"}
     assert len(data["plots"]) == 6
     assert data["supply_summary"]["supply_L"] > 0
 
@@ -138,3 +140,39 @@ def test_nudge_cap_change_updates_next_plan(client: TestClient) -> None:
     d15 = next(p for p in p15["plots"] if p["id"] == "D")
     assert d15["nudge"] > d0["nudge"]
     assert d15["priority"] > d0["priority"]
+
+
+def test_full_demo_path_end_to_end(client: TestClient) -> None:
+    """Exercise the entire hackathon demo path via API."""
+    # 1. Initial plan
+    base = client.post("/api/plan").json()
+    assert len(base["plots"]) == 6
+
+    # 2. Touch the soil on E
+    soil = client.post("/api/soil-update", json={"plot_id": "E", "choice": "crumbles"})
+    assert soil.status_code == 200
+
+    # 3. Refresh plan
+    refreshed = client.post("/api/plan").json()
+    assert refreshed["id"] != base["id"]
+
+    # 4. Trigger 30% shortage
+    shortage = client.post(
+        f"/api/plan/{refreshed['id']}/replan",
+        json={"type": "shortage", "params": {"pct": 0.30}, "at_time_min": 485},
+    ).json()
+    assert len(shortage["receipts"]) > 0
+
+    # 5. Ledger
+    ledger = client.get("/api/ledger?days=14").json()
+    assert len(ledger["pots"]) == 6
+
+    # 6. Sabha confirm with 4 agrees
+    confirmed = client.post(
+        f"/api/plan/{refreshed['id']}/confirm",
+        json={"votes": [{"plot_id": pid, "vote": "agree"} for pid in ("A", "B", "F", "D")]},
+    ).json()
+    assert confirmed["status"] == "confirmed"
+
+    # 7. Reset demo data
+    assert client.post("/api/reset").json()["status"] == "reset"

@@ -6,7 +6,6 @@ import {
   analyzeSoilPhoto,
   confirmSoilPhoto,
   getSoilPhotoStatus,
-  getSoilPhotoModelInfo,
   type SoilPhotoAnalyzeResponse,
 } from '../api/client'
 
@@ -219,7 +218,9 @@ export function SoilPhotoAssist({ plotId, onPlanDataChanged }: SoilPhotoAssistPr
         {calibratingKind && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className="w-full max-w-sm rounded-card bg-white p-6 shadow-lg">
-              <h3 className="font-display text-xl font-bold">{t.field.calibrating(calibratingKind)}</h3>
+              <h3 className="font-display text-xl font-bold">
+                {t.field.calibrating}: {calibratingKind}
+              </h3>
               <p className="mt-2 text-sm text-muted">{t.field.calibrationTips}</p>
               <input
                 type="file"

@@ -8,6 +8,7 @@ def allocate_water(
     demands_L: dict[str, float],
     priorities: dict[str, float],
     supply_L: float,
+    min_allocations_L: dict[str, float] | None = None,
 ) -> dict[str, float]:
     """Allocate water using two-stage GLOP LP and round to 100 L increments.
 
@@ -22,6 +23,16 @@ def allocate_water(
     if total_demand <= 0.0:
         return {pid: 0.0 for pid in plot_ids}
 
+    # Compute feasible lifeline floors (never exceed demand or total supply)
+    floors: dict[str, float] = {
+        pid: min(max(0.0, demands_L[pid]), max(0.0, (min_allocations_L or {}).get(pid, 0.0)))
+        for pid in plot_ids
+    }
+    floor_sum = sum(floors.values())
+    if floor_sum > supply_L and floor_sum > 0.0:
+        scale = supply_L / floor_sum
+        floors = {pid: floors[pid] * scale for pid in plot_ids}
+
     max_p = max(priorities.get(pid, 0.0) for pid in plot_ids)
     u = {
         pid: (priorities.get(pid, 0.0) / max_p if max_p > 0.0 else 1.0)
@@ -35,7 +46,7 @@ def allocate_water(
 
     z_var = solver1.NumVar(0.0, 1.0, "z")
     x1 = {
-        pid: solver1.NumVar(0.0, max(0.0, demands_L[pid]), f"x_{pid}")
+        pid: solver1.NumVar(floors[pid], max(0.0, demands_L[pid]), f"x_{pid}")
         for pid in plot_ids
     }
     solver1.Add(sum(x1[pid] for pid in plot_ids) <= supply_L)
@@ -56,7 +67,7 @@ def allocate_water(
     x2 = {}
     for pid in plot_ids:
         d_i = max(0.0, demands_L[pid])
-        lb = min(d_i, z_prime * u[pid] * d_i)
+        lb = min(d_i, max(floors[pid], z_prime * u[pid] * d_i))
         x2[pid] = solver2.NumVar(lb, d_i, f"x_{pid}")
 
     solver2.Add(sum(x2[pid] for pid in plot_ids) <= supply_L)

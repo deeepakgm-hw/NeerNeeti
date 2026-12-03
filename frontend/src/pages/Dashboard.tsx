@@ -1,71 +1,93 @@
 import { useState } from 'react'
-import heroImg from '../assets/2e3b901b0c8f32292eba9e42c31f152b.jpg'
-import { replanPlan, type PlanResponse } from '../api/client'
+import heroImg from '../assets/farmland-hero.jpg'
+import { resetDemo, updateSettings, type AuthUser, type PlanResponse } from '../api/client'
 import { NeedScoreBreakdown } from '../components/NeedScoreBreakdown'
 import { SabhaLoop } from '../components/SabhaLoop'
+import { ScenarioToggle, type ScenarioKey } from '../components/ScenarioToggle'
 import { TopNav, type RouteKey } from '../components/TopNav'
 import { TurnList } from '../components/TurnList'
 import { WaterClock } from '../components/WaterClock'
+import type { WsStatus } from '../hooks/useWebSocketSync'
 import { useI18n } from '../i18n'
 import { formatMinutes } from '../utils/format'
 
 interface DashboardProps {
   route: RouteKey
   onNavigate: (r: RouteKey) => void
-  basePlan: PlanResponse | null
   plan: PlanResponse | null
-  setPlan: (p: PlanResponse) => void
+  scenario: ScenarioKey
+  replanning: boolean
+  replanError: string | null
+  onPickScenario: (sc: ScenarioKey) => void
   loading: boolean
   error: string | null
   onRetry: () => void
+  wsStatus: WsStatus
+  authUser: AuthUser | null
+  onOpenAddFarmer: () => void
 }
 
 export function Dashboard({
   route,
   onNavigate,
-  basePlan,
   plan,
-  setPlan,
+  scenario,
+  replanning,
+  replanError,
+  onPickScenario,
   loading,
   error: loadError,
   onRetry,
+  wsStatus,
+  authUser,
+  onOpenAddFarmer,
 }: DashboardProps) {
   const { lang, t } = useI18n()
-  const [replanning, setReplanning] = useState(false)
-  const [replanError, setReplanError] = useState<string | null>(null)
+  const [resetting, setResetting] = useState(false)
+  const [togglingShield, setTogglingShield] = useState(false)
+  const [resetError, setResetError] = useState<string | null>(null)
   const [selectedPlotId, setSelectedPlotId] = useState<string>('A')
-  const [scenario, setScenario] = useState<'normal' | 'shortage' | 'cut'>('normal')
 
-  const error = replanError ?? loadError
+  const error = resetError ?? replanError ?? loadError
 
-  const pickScenario = async (sc: 'normal' | 'shortage' | 'cut') => {
-    setScenario(sc)
-    if (!basePlan) return
-    if (sc === 'normal') {
-      setPlan(basePlan)
-      setReplanError(null)
-      return
-    }
-    setReplanning(true)
-    setReplanError(null)
+  const handleToggleShield = async () => {
+    if (!plan) return
+    setTogglingShield(true)
+    setResetError(null)
     try {
-      const nextPlan =
-        sc === 'shortage'
-          ? await replanPlan(basePlan.id, {
-              type: 'shortage',
-              params: { pct: 0.3 },
-              at_time_min: 485,
-            })
-          : await replanPlan(basePlan.id, {
-              type: 'power_cut',
-              params: { cut_start_min: 485, cut_end_min: 510 },
-              at_time_min: 485,
-            })
-      setPlan(nextPlan)
+      await updateSettings({ tail_end_shield: !plan.tail_end_shield })
+      onRetry()
     } catch (err) {
-      setReplanError(err instanceof Error ? err.message : t.common.error)
+      setResetError(err instanceof Error ? err.message : t.common.error)
     } finally {
-      setReplanning(false)
+      setTogglingShield(false)
+    }
+  }
+
+  const handleLifelinePct = async (pct: number) => {
+    if (!plan) return
+    setTogglingShield(true)
+    setResetError(null)
+    try {
+      await updateSettings({ lifeline_pct: pct })
+      onRetry()
+    } catch (err) {
+      setResetError(err instanceof Error ? err.message : t.common.error)
+    } finally {
+      setTogglingShield(false)
+    }
+  }
+
+  const handleReset = async () => {
+    setResetting(true)
+    setResetError(null)
+    try {
+      await resetDemo()
+      onRetry()
+    } catch (err) {
+      setResetError(err instanceof Error ? err.message : t.common.error)
+    } finally {
+      setResetting(false)
     }
   }
 
@@ -82,7 +104,7 @@ export function Dashboard({
           backgroundSize: 'cover',
         }}
       >
-        <TopNav route={route} onNavigate={onNavigate} onHero />
+        <TopNav route={route} onNavigate={onNavigate} onHero wsStatus={wsStatus} authUser={authUser} />
 
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-end justify-between gap-8 px-4 pb-10 pt-10 sm:px-8 sm:pt-16">
           <div className="max-w-2xl">
@@ -95,31 +117,12 @@ export function Dashboard({
           </div>
 
           <div className="flex flex-col items-start gap-2 sm:items-end">
-            <div
-              role="group"
-              aria-label={t.hero.scenarioLabel}
-              className="flex flex-wrap gap-2 rounded-pill bg-white/10 p-2"
-            >
-              {(['normal', 'shortage', 'cut'] as const).map((sc) => {
-                const active = scenario === sc
-                return (
-                  <button
-                    key={sc}
-                    type="button"
-                    aria-pressed={active}
-                    disabled={replanning || !basePlan}
-                    onClick={() => pickScenario(sc)}
-                    className={`min-h-[44px] rounded-pill px-5 text-sm font-semibold transition ${
-                      active
-                        ? 'bg-offwhite text-forest'
-                        : 'bg-transparent text-offwhite hover:bg-white/10'
-                    }`}
-                  >
-                    {t.hero.scenarios[sc]}
-                  </button>
-                )
-              })}
-            </div>
+            <ScenarioToggle
+              scenario={scenario}
+              disabled={replanning || !plan}
+              onPick={onPickScenario}
+              variant="hero"
+            />
           </div>
         </div>
 
@@ -133,13 +136,28 @@ export function Dashboard({
 
       {/* Honesty / Sample data notice */}
       <div className="mx-auto mt-6 max-w-[1240px] px-4 sm:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-cardbg px-4 py-2.5 text-xs text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-cardbg px-4 py-2.5 text-xs text-muted">
           <span>{t.honesty.sampleBanner}</span>
-          {plan && (
-            <span className="font-semibold text-ink">
-              {t.honesty.weatherSource}: {plan.weather_source} ({plan.et0_today_mm} mm ET₀)
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            {plan && (
+              <span className="font-semibold text-ink">
+                {t.honesty.weatherSource}: {plan.weather_source} ({plan.et0_today_mm} mm ET₀)
+                {plan.weather_source !== 'live' && (
+                  <span className="ml-1.5 rounded-pill bg-turmeric/25 px-2 py-0.5 text-[11px]">
+                    {t.honesty.weatherFallback}
+                  </span>
+                )}
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={resetting}
+              onClick={handleReset}
+              className="min-h-[44px] rounded-pill border border-line bg-white px-4 text-xs font-semibold text-forest transition hover:border-forest"
+            >
+              {resetting ? t.common.loading : t.honesty.resetDemo}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -208,6 +226,63 @@ export function Dashboard({
                 : t.hero.draftNote}
             </p>
 
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                aria-pressed={Boolean(plan.tail_end_shield)}
+                disabled={togglingShield}
+                onClick={handleToggleShield}
+                className={`min-h-[44px] rounded-pill px-5 text-xs font-semibold transition ${
+                  plan.tail_end_shield
+                    ? 'bg-tealwater text-white'
+                    : 'border border-line bg-cardbg text-ink hover:border-forest'
+                }`}
+              >
+                {t.turns.tailEndShield}:{' '}
+                {plan.tail_end_shield ? t.turns.tailEndShieldOn : t.turns.tailEndShieldOff}
+              </button>
+
+              <div className="inline-flex flex-wrap items-center gap-1 rounded-pill border border-line bg-cardbg p-1">
+                <span className="px-2 text-xs font-semibold text-muted">
+                  {t.turns.lifelineLabel}:
+                </span>
+                {[0, 0.15, 0.25, 0.35].map((pct) => {
+                  const active = Math.abs((plan.lifeline_pct ?? 0) - pct) < 1e-4
+                  return (
+                    <button
+                      key={pct}
+                      type="button"
+                      aria-pressed={active}
+                      disabled={togglingShield}
+                      onClick={() => handleLifelinePct(pct)}
+                      className={`min-h-[36px] rounded-pill px-3 text-xs font-semibold transition ${
+                        active ? 'bg-forest text-offwhite' : 'text-ink hover:bg-white'
+                      }`}
+                    >
+                      {Math.round(pct * 100)}%
+                    </button>
+                  )
+                })}
+              </div>
+
+              {(!authUser || authUser.role === 'coordinator') && (
+                <button
+                  type="button"
+                  onClick={onOpenAddFarmer}
+                  className="min-h-[44px] rounded-pill bg-forest px-5 text-xs font-semibold text-offwhite transition hover:opacity-95"
+                >
+                  {t.addFarmer.btn}
+                </button>
+              )}
+
+              {plan.tail_end_shield && (
+                <span className="text-xs text-muted">{t.turns.tailEndNote}</span>
+              )}
+              {(plan.lifeline_pct ?? 0) > 0 && (
+                <span className="text-xs text-muted">{t.turns.lifelineNote}</span>
+              )}
+            </div>
+
             <div className="mt-8 grid items-start gap-8 lg:grid-cols-12">
               <div className="min-w-0 lg:col-span-5">
                 <WaterClock
@@ -224,6 +299,7 @@ export function Dashboard({
                 <TurnList
                   plots={plan.plots}
                   receipts={plan.receipts}
+                  tailEndShield={Boolean(plan.tail_end_shield)}
                   selectedPlotId={selectedPlotId}
                   onSelectPlot={setSelectedPlotId}
                 />
@@ -250,9 +326,26 @@ export function Dashboard({
 
             {selectedPlot && (
               <div className="mt-8">
-                <NeedScoreBreakdown plot={selectedPlot} />
+                <NeedScoreBreakdown plot={selectedPlot} weights={plan.weights} />
               </div>
             )}
+
+            {/* Land Map Quick Card */}
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-cardbg p-6">
+              <div>
+                <h3 className="font-display text-xl font-bold text-forest">
+                  {t.map.openFromDash}
+                </h3>
+                <p className="mt-1 text-sm text-muted">{t.map.openFromDashSub}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('map')}
+                className="min-h-[48px] rounded-pill bg-forest px-6 text-sm font-semibold text-offwhite transition hover:opacity-95"
+              >
+                {t.nav.map}
+              </button>
+            </div>
           </section>
         </>
       )}

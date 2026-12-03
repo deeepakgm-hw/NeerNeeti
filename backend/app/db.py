@@ -16,6 +16,8 @@ def get_connection(db_path: Path | None = None) -> sqlite3.Connection:
     path = db_path or get_db_path()
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=5000")
     return conn
 
 
@@ -88,6 +90,31 @@ def init_db(conn: sqlite3.Connection) -> None:
             created_at TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS farmers (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            phone TEXT DEFAULT '',
+            pin_hash TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'farmer',
+            status TEXT NOT NULL DEFAULT 'active',
+            notes TEXT DEFAULT '',
+            created_at TEXT NOT NULL,
+            deactivated_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS sessions (
+            token_hash TEXT PRIMARY KEY,
+            farmer_id TEXT NOT NULL,
+            role TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS app_meta (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS photo_calibration (
             plot_id TEXT NOT NULL,
             kind TEXT NOT NULL, -- 'dry' | 'wet'
@@ -111,4 +138,60 @@ def init_db(conn: sqlite3.Connection) -> None:
         );
         """
     )
+
+    _ensure_columns(
+        conn,
+        "plots",
+        {
+            "geometry": "TEXT",
+            "centroid_lat": "REAL",
+            "centroid_lng": "REAL",
+            "distance_m": "REAL",
+            "conveyance_type": "TEXT NOT NULL DEFAULT 'channel'",
+            "geometry_source": "TEXT NOT NULL DEFAULT 'seed'",
+            "farmer_id": "TEXT",
+            "status": "TEXT NOT NULL DEFAULT 'active'",
+            "distance_source": "TEXT NOT NULL DEFAULT 'geometry'",
+            "deactivated_at": "TEXT",
+        },
+    )
+    _ensure_columns(
+        conn,
+        "plans",
+        {
+            "participant_ids_json": "TEXT",
+            "quorum_required": "INTEGER",
+        },
+    )
+    _ensure_columns(
+        conn,
+        "settings",
+        {
+            "borewell_lat": "REAL NOT NULL DEFAULT 14.4644",
+            "borewell_lng": "REAL NOT NULL DEFAULT 75.9218",
+            "borewell_label": "TEXT NOT NULL DEFAULT 'Shared Borewell'",
+            "tail_end_shield": "INTEGER NOT NULL DEFAULT 0",
+            "lifeline_pct": "REAL NOT NULL DEFAULT 0.0",
+        },
+    )
+    _ensure_columns(
+        conn,
+        "deliveries",
+        {
+            "prev_hash": "TEXT",
+            "entry_hash": "TEXT",
+        },
+    )
     conn.commit()
+
+
+def _ensure_columns(
+    conn: sqlite3.Connection,
+    table: str,
+    columns: dict[str, str],
+) -> None:
+    """Idempotently add missing columns to an existing SQLite table."""
+    existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    for col_name, col_def in columns.items():
+        if col_name not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_def}")

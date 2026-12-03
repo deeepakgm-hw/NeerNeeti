@@ -28,6 +28,12 @@ export interface PlotPlan {
   reason_en: string
   reason_kn: string
   litres: number
+  field_litres?: number
+  conveyance_loss_L?: number
+  delivery_factor?: number
+  distance_m?: number
+  is_perennial?: boolean
+  lifeline_min_L?: number
   slots: [number, number][]
 }
 
@@ -83,6 +89,9 @@ export interface PlanResponse {
   replan_event?: ReplanEvent
   quorum?: number
   agree_count?: number
+  tail_end_shield?: boolean
+  lifeline_pct?: number
+  weights?: Record<keyof NeedBreakdown, number>
   votes?: VoteEntry[]
 }
 
@@ -114,6 +123,12 @@ export async function replanPlan(
   if (!res.ok) {
     throw new Error(`Failed to replan (${res.status})`)
   }
+  return res.json()
+}
+
+export async function getPlan(planId: number): Promise<PlanResponse> {
+  const res = await fetch(`/api/plan/${planId}`)
+  if (!res.ok) throw new Error(`Failed to load plan (${res.status})`)
   return res.json()
 }
 
@@ -151,6 +166,8 @@ export async function getLedger(days: 7 | 14 = 14): Promise<LedgerResponse> {
 export async function updateSettings(body: {
   nudge_cap?: number
   quorum?: number
+  tail_end_shield?: boolean
+  lifeline_pct?: number
 }): Promise<unknown> {
   const res = await fetch('/api/settings', {
     method: 'PUT',
@@ -207,19 +224,28 @@ export async function logDeliveries(
 }
 
 export interface BenchmarkMetrics {
-  critical_unmet_L: number
+  critical_deficit_litre_days: number
+  total_deficit_litre_days: number
+  critical_need_met_pct: number
+  total_need_met_pct: number
   fairness_gap: number
   stress_plot_days: number
   water_beyond_need_L: number
+  supply_unused_L: number
 }
 
 export interface BenchmarkResults {
   label: string
+  deficit_explanation: string
   days: number
   seed: number
   scenarios: Record<
     'normal' | 'shortage' | 'power_cut',
-    { fixed_rotation: BenchmarkMetrics; neerneeti: BenchmarkMetrics }
+    {
+      neerneeti: BenchmarkMetrics
+      area_proportional: BenchmarkMetrics
+      fixed_rotation: BenchmarkMetrics
+    }
   >
 }
 
@@ -238,5 +264,265 @@ export async function runBenchmarkApi(): Promise<{ status: string; results: Benc
 export async function resetDemo(): Promise<{ status: string }> {
   const res = await fetch('/api/reset', { method: 'POST' })
   if (!res.ok) throw new Error(`Failed to reset demo data (${res.status})`)
+  return res.json()
+}
+
+export interface MapPlot {
+  id: string
+  farmer_id?: string | null
+  farmer: string
+  crop: string
+  crop_en: string
+  crop_kn: string
+  stage: string
+  area_acre: number
+  geometry: { type: 'Polygon'; coordinates: number[][][] } | null
+  unmapped?: boolean
+  centroid: { lat: number; lng: number } | null
+  distance_m: number | null
+  distance_source?: 'geometry' | 'manual' | 'estimated'
+  conveyance_type: 'channel' | 'pipe'
+  geometry_source: 'seed' | 'user' | 'unmapped'
+  far_from_borewell: boolean
+}
+
+export interface MapResponse {
+  borewell: { lat: number; lng: number; label: string }
+  plots: MapPlot[]
+  bounds: [[number, number], [number, number]]
+}
+
+export async function getMap(): Promise<MapResponse> {
+  const res = await fetch('/api/map')
+  if (!res.ok) throw new Error(`Failed to load map (${res.status})`)
+  return res.json()
+}
+
+export async function updateBorewell(body: {
+  lat: number
+  lng: number
+  label?: string
+}): Promise<MapResponse> {
+  const res = await fetch('/api/borewell', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error(`Failed to update borewell (${res.status})`)
+  return res.json()
+}
+
+export async function createPlot(body: {
+  farmer: string
+  crop_key: string
+  soil_key: string
+  stage: string
+  area_acre?: number
+  geometry?: { type: 'Polygon'; coordinates: number[][][] } | null
+  conveyance_type: 'channel' | 'pipe'
+  distance_m?: number
+  phone?: string
+  pin?: string
+  notes?: string
+}): Promise<MapPlot> {
+  const res = await fetch('/api/plots', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Failed to create plot (${res.status})`)
+  }
+  return res.json()
+}
+
+export interface PassbookVerifyResponse {
+  valid: boolean
+  checked_count: number
+  total_count: number
+  broken_index: number | null
+  broken_id: number | null
+  latest_hash: string
+  disclaimer: string
+}
+
+export async function verifyPassbook(): Promise<PassbookVerifyResponse> {
+  const res = await fetch('/api/passbook/verify')
+  if (!res.ok) throw new Error(`Failed to verify passbook (${res.status})`)
+  return res.json()
+}
+
+export async function tamperDemoPassbook(): Promise<{ status: string; row_id: number; plot_id: string }> {
+  const res = await fetch('/api/passbook/tamper-demo', { method: 'POST' })
+  if (!res.ok) throw new Error(`Failed to simulate tamper (${res.status})`)
+  return res.json()
+}
+
+export interface AuthUser {
+  farmer_id: string
+  name: string
+  role: 'coordinator' | 'farmer'
+  plot_id: string | null
+}
+
+export interface AuthMeResponse {
+  authenticated: boolean
+  user: AuthUser | null
+  demo_mode: boolean
+}
+
+export interface FarmerItem {
+  id: string
+  name: string
+  phone: string
+  role: 'coordinator' | 'farmer'
+  status: 'active' | 'inactive'
+  notes: string
+  plot_id: string | null
+  crop_key: string | null
+  soil_key: string | null
+  stage: string | null
+  area_acre: number | null
+  distance_m: number | null
+  distance_source: string | null
+  conveyance_type: 'channel' | 'pipe' | null
+  geometry_source: string | null
+}
+
+export async function fetchMe(): Promise<AuthMeResponse> {
+  const res = await fetch('/api/auth/me')
+  if (!res.ok) throw new Error(`Failed to fetch session (${res.status})`)
+  return res.json()
+}
+
+export async function loginWithPin(farmer_id: string, pin: string): Promise<{ user: AuthUser; token: string }> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ farmer_id, pin }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Login failed (${res.status})`)
+  }
+  return res.json()
+}
+
+export async function demoSwitchRole(farmer_id: string): Promise<{ user: AuthUser; token: string }> {
+  const res = await fetch('/api/auth/demo-switch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ farmer_id }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Role switch failed (${res.status})`)
+  }
+  return res.json()
+}
+
+export async function logoutSession(): Promise<void> {
+  await fetch('/api/auth/logout', { method: 'POST' })
+}
+
+export async function fetchFarmers(includeInactive = true): Promise<FarmerItem[]> {
+  const res = await fetch(`/api/farmers?include_inactive=${includeInactive}`)
+  if (!res.ok) throw new Error(`Failed to fetch farmers (${res.status})`)
+  const data = await res.json()
+  return data.farmers ?? []
+}
+
+export async function updateFarmerStatus(
+  farmerId: string,
+  status: 'active' | 'inactive',
+): Promise<{ status: string; farmer_id: string }> {
+  const res = await fetch(`/api/farmers/${farmerId}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Failed to update status (${res.status})`)
+  }
+  return res.json()
+}
+
+export async function submitSingleVote(
+  planId: number,
+  body: VoteEntry,
+): Promise<{ plan_id: number; agree_count: number; quorum: number; quorum_reached: boolean; votes: VoteEntry[] }> {
+  const res = await fetch(`/api/plan/${planId}/vote`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Failed to submit vote (${res.status})`)
+  }
+  return res.json()
+}
+
+export interface SoilPhotoAnalyzeResponse {
+  photo_id?: number
+  quality: {
+    ok: boolean
+    messages_en: string[]
+    messages_kn: string[]
+  }
+  calibrated: boolean
+  wetness: number | null
+  class: 'crumbles' | 'loose_ball' | 'sticky' | null
+  confidence: string
+  dr_mm_preview?: number
+  message?: string
+}
+
+export async function getSoilPhotoStatus(plotId: string): Promise<{ calibrated: boolean }> {
+  const res = await fetch(`/api/soil-photo/plots/${plotId}/status`)
+  if (!res.ok) throw new Error(`Failed to fetch photo status (${res.status})`)
+  return res.json()
+}
+
+export async function calibrateSoilPhoto(
+  plotId: string,
+  kind: 'dry' | 'wet',
+  image: File,
+): Promise<{ status: string; calibrated: boolean }> {
+  const fd = new FormData()
+  fd.append('plot_id', plotId)
+  fd.append('kind', kind)
+  fd.append('image', image)
+  const res = await fetch('/api/soil-photo/calibrate', { method: 'POST', body: fd })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail?.message || err.detail || `Calibration failed (${res.status})`)
+  }
+  return res.json()
+}
+
+export async function analyzeSoilPhoto(
+  plotId: string,
+  image: File,
+): Promise<SoilPhotoAnalyzeResponse> {
+  const fd = new FormData()
+  fd.append('plot_id', plotId)
+  fd.append('image', image)
+  const res = await fetch('/api/soil-photo/analyze', { method: 'POST', body: fd })
+  if (!res.ok) throw new Error(`Photo analysis failed (${res.status})`)
+  return res.json()
+}
+
+export async function confirmSoilPhoto(
+  photoId: number,
+  confirmedClass: 'crumbles' | 'loose_ball' | 'sticky',
+): Promise<unknown> {
+  const fd = new FormData()
+  fd.append('photo_id', String(photoId))
+  fd.append('confirmed_class', confirmedClass)
+  const res = await fetch('/api/soil-photo/confirm', { method: 'POST', body: fd })
+  if (!res.ok) throw new Error(`Confirm photo failed (${res.status})`)
   return res.json()
 }

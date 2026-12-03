@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import nnLogo from '../assets/nn-logo.png'
 import type { PlanResponse } from '../api/client'
 import { useI18n } from '../i18n'
 import { TIER_COLORS, formatLitres, formatMinutes } from '../utils/format'
@@ -116,9 +117,12 @@ export function ShareCard({ plan }: ShareCardProps) {
         className="mt-6 overflow-hidden rounded-card border border-line bg-offwhite shadow-sm"
       >
         <div className="bg-forest px-6 py-5 text-offwhite">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div className="font-display text-2xl font-bold">
-              NeerNeeti · <span className="font-kn">ನೀರುನೀತಿ</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 font-display text-2xl font-bold">
+              <img src={nnLogo} alt="NN" className="h-8 w-8 rounded-lg border border-white/20 object-cover" />
+              <span>
+                NeerNeeti · <span className="font-kn">ನೀರುನೀತಿ</span>
+              </span>
             </div>
             <span className="rounded-pill bg-white/15 px-3 py-1 text-xs font-semibold uppercase">
               #{plan.id} · {plan.status}
