@@ -305,6 +305,25 @@ def init_db(conn: sqlite3.Connection) -> None:
             entry_hash TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS soil_profiles (
+            id TEXT PRIMARY KEY,
+            parcel_id TEXT NOT NULL,
+            farmer_id TEXT NOT NULL,
+            soil_type TEXT NOT NULL,
+            soil_texture TEXT DEFAULT '',
+            test_date TEXT DEFAULT '',
+            ph REAL,
+            ec REAL,
+            organic_carbon REAL,
+            nitrogen REAL,
+            phosphorus REAL,
+            potassium REAL,
+            notes TEXT DEFAULT '',
+            source TEXT NOT NULL DEFAULT 'farmer_entry',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
         """
     )
 
@@ -349,6 +368,15 @@ def init_db(conn: sqlite3.Connection) -> None:
         {
             "prev_hash": "TEXT",
             "entry_hash": "TEXT",
+        },
+    )
+    _ensure_columns(
+        conn,
+        "allocation_receipts",
+        {
+            "delivery_note": "TEXT DEFAULT ''",
+            "delivery_recorded_by": "TEXT",
+            "delivery_recorded_at": "TEXT",
         },
     )
     conn.commit()
