@@ -35,7 +35,9 @@ export function FarmerView({ plan }: FarmerViewProps) {
                 : 'bg-turmeric/25 text-ink'
             }`}
           >
-            {plan.status === 'confirmed' ? t.farmerView.confirmedStatus : t.farmerView.draftStatus}
+            {plan.status === 'confirmed'
+              ? `${t.farmerView.confirmedStatus} (${plan.agree_count ?? plan.quorum ?? 4} / ${plan.plots.length})`
+              : t.farmerView.draftStatus}
           </span>
         </div>
 

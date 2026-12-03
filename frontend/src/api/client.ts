@@ -64,6 +64,12 @@ export interface ReplanEvent {
   cause_kn: string
 }
 
+export interface VoteEntry {
+  plot_id: string
+  vote: 'none' | 'agree' | 'concern'
+  concern: string
+}
+
 export interface PlanResponse {
   id: number
   status: 'draft' | 'confirmed'
@@ -75,6 +81,9 @@ export interface PlanResponse {
   plots: PlotPlan[]
   receipts: Receipt[]
   replan_event?: ReplanEvent
+  quorum?: number
+  agree_count?: number
+  votes?: VoteEntry[]
 }
 
 export async function createPlan(ledgerDays: 7 | 14 = 14): Promise<PlanResponse> {
@@ -163,5 +172,36 @@ export async function postSoilUpdate(body: {
     body: JSON.stringify(body),
   })
   if (!res.ok) throw new Error(`Failed to save soil update (${res.status})`)
+  return res.json()
+}
+
+export async function confirmPlan(planId: number, votes: VoteEntry[]): Promise<PlanResponse> {
+  const res = await fetch(`/api/plan/${planId}/confirm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ votes }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Failed to confirm plan (${res.status})`)
+  }
+  return res.json()
+}
+
+export async function logDeliveries(
+  items: {
+    plot_id: string
+    requested_L: number
+    allocated_L: number
+    delivered_L: number
+    note: string
+  }[],
+): Promise<{ status: string; logged: number; date: string }> {
+  const res = await fetch('/api/deliveries', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items }),
+  })
+  if (!res.ok) throw new Error(`Failed to log deliveries (${res.status})`)
   return res.json()
 }

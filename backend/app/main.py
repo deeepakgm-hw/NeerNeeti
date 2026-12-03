@@ -326,10 +326,14 @@ def get_plan(plan_id: int, conn: sqlite3.Connection = Depends(get_db)) -> dict[s
         dict(v)
         for v in conn.execute("SELECT plot_id, vote, concern, updated_at FROM votes WHERE plan_id = ?", (plan_id,)).fetchall()
     ]
+    settings = _load_settings(conn)
+    agree_count = sum(1 for v in votes if v["vote"] == "agree")
     return {
         "id": row["id"],
         "status": row["status"],
         "created_at": row["created_at"],
+        "quorum": settings["quorum"],
+        "agree_count": agree_count,
         "votes": votes,
         **payload,
     }

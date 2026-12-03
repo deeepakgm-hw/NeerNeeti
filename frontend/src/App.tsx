@@ -6,6 +6,7 @@ import { Dashboard } from './pages/Dashboard'
 import { FarmerView } from './pages/FarmerView'
 import { FieldUpdate } from './pages/FieldUpdate'
 import { Ledger } from './pages/Ledger'
+import { SabhaMode } from './pages/SabhaMode'
 import { ShareCard } from './pages/ShareCard'
 
 export default function App() {
@@ -66,12 +67,11 @@ export default function App() {
         {route === 'farmer' && <FarmerView plan={plan} />}
         {route === 'share' && <ShareCard plan={plan} />}
         {route === 'sabha' && (
-          <div className="mx-auto max-w-[1240px] px-4 py-16 sm:px-8">
-            <div className="rounded-card border border-line bg-white p-8 text-center">
-              <h1 className="font-display text-3xl font-bold text-forest">{t.nav.sabha}</h1>
-              <p className="mt-3 text-muted">{t.common.comingSoon}</p>
-            </div>
-          </div>
+          <SabhaMode
+            plan={plan}
+            onPlanConfirmed={(updated) => setPlan(updated)}
+            onDeliveriesLogged={refreshPlan}
+          />
         )}
       </main>
     </div>

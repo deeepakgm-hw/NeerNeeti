@@ -88,7 +88,30 @@ def test_confirm_plan_quorum_rule(client: TestClient) -> None:
         },
     )
     assert good.status_code == 200
-    assert good.json()["status"] == "confirmed"
+    confirmed = good.json()
+    assert confirmed["status"] == "confirmed"
+    assert confirmed["agree_count"] == 4
+    assert confirmed["quorum"] == 4
+
+    # Log deliveries for confirmed plan
+    deliv = client.post(
+        "/api/deliveries",
+        json={
+            "date": "2026-12-03",
+            "items": [
+                {
+                    "plot_id": p["id"],
+                    "requested_L": p["demand_L"],
+                    "allocated_L": p["litres"],
+                    "delivered_L": p["litres"],
+                    "note": "sabha-confirmed",
+                }
+                for p in confirmed["plots"]
+            ],
+        },
+    )
+    assert deliv.status_code == 200
+    assert deliv.json()["logged"] == 6
 
 
 def test_ledger_and_weather(client: TestClient) -> None:

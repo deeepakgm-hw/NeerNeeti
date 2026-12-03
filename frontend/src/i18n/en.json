@@ -130,6 +130,30 @@
     "downloadPng": "Download PNG",
     "disclaimer": "Illustrative plan · Decision support only · NeerNeeti recommends, the Sabha decides."
   },
+  "sabhaMode": {
+    "title": "NeerNeeti recommends. The Sabha decides.",
+    "subtitle": "Tap a farmer to cycle: No vote → Agree → Concern.",
+    "morningLane": "Morning window (06:00–10:00)",
+    "eveningLane": "Evening window (18:00–20:00)",
+    "states": {
+      "none": "No vote yet",
+      "agree": "Agrees",
+      "concern": "Raised a concern"
+    },
+    "quorum": "Quorum",
+    "of": "of",
+    "agreeLabel": "agree",
+    "confirmBtn": "Confirm plan",
+    "waitingBtn": "Waiting for quorum",
+    "confirmedBadge": "Plan confirmed",
+    "concernPlaceholder": "Optional concern note for the log...",
+    "concernLog": "Concern log",
+    "noConcerns": "No concerns raised.",
+    "deliverTitle": "Deliver step: log actual litres pumped",
+    "deliverSub": "Record what was actually delivered. It feeds tomorrow's FairShare Ledger.",
+    "logDeliveries": "Log deliveries",
+    "deliverSaved": "Deliveries logged! Tomorrow's fairness ledger is updated."
+  },
   "common": {
     "loading": "Loading plan...",
     "error": "Could not load plan from backend.",
