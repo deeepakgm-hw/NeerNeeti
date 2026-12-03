@@ -6,23 +6,37 @@ import {
   type MapResponse,
   type PlanResponse,
 } from '../api/client'
+import { ScenarioToggle, type ScenarioKey } from '../components/ScenarioToggle'
 import { LeafletMap } from '../components/map/LeafletMap'
 import { PlotDetailPanel } from '../components/map/PlotDetailPanel'
 import { useI18n } from '../i18n'
+import { formatLitres, formatMinutes } from '../utils/format'
 
 interface LandMapProps {
   plan: PlanResponse | null
+  scenario: ScenarioKey
+  replanning: boolean
+  replanError: string | null
+  onPickScenario: (sc: ScenarioKey) => void
 }
 
-export function LandMap({ plan }: LandMapProps) {
-  const { t } = useI18n()
+export function LandMap({
+  plan,
+  scenario,
+  replanning,
+  replanError,
+  onPickScenario,
+}: LandMapProps) {
+  const { lang, t } = useI18n()
   const [mapData, setMapData] = useState<MapResponse | null>(null)
   const [pots, setPots] = useState<LedgerPot[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedPlotId, setSelectedPlotId] = useState<string | null>('A')
+  const [timeMin, setTimeMin] = useState<number>(390) // 06:30
+  const [playing, setPlaying] = useState<boolean>(false)
 
-  const loadMap = () => {
+  useEffect(() => {
     setLoading(true)
     setError(null)
     Promise.all([getMap(), getLedger(14)])
@@ -35,11 +49,39 @@ export function LandMap({ plan }: LandMapProps) {
       })
       .catch((err) => setError(err instanceof Error ? err.message : t.common.error))
       .finally(() => setLoading(false))
-  }
-
-  useEffect(() => {
-    loadMap()
   }, [])
+
+  // Play at 1 simulated hour per 3 seconds -> 5 min every 250 ms
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setInterval(() => {
+      setTimeMin((prev) => (prev >= 1200 ? 360 : prev + 5))
+    }, 250)
+    return () => window.clearInterval(timer)
+  }, [playing])
+
+  const windows = plan?.supply_summary.windows ?? []
+  const inPowerWindow = windows.some(([ws, we]) => timeMin >= ws && timeMin < we)
+  const receivingPlot =
+    inPowerWindow && plan
+      ? plan.plots.find((p) => p.slots.some(([s, e]) => timeMin >= s && timeMin < e)) ?? null
+      : null
+
+  const pumpRate =
+    (plan?.supply_summary as { effective_pump_rate_lpm?: number } | undefined)
+      ?.effective_pump_rate_lpm ??
+    plan?.supply_summary.pump_rate_lpm ??
+    300
+
+  const deliveredSoFar = (slots: [number, number][], maxLitres: number) => {
+    let mins = 0
+    slots.forEach(([s, e]) => {
+      if (timeMin > s) {
+        mins += Math.min(e, timeMin) - s
+      }
+    })
+    return Math.min(maxLitres, Math.round(mins * pumpRate))
+  }
 
   const selectedMapPlot = mapData?.plots.find((p) => p.id === selectedPlotId) ?? null
   const selectedPlanPlot = plan?.plots.find((p) => p.id === selectedPlotId) ?? null
@@ -47,30 +89,146 @@ export function LandMap({ plan }: LandMapProps) {
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-8 sm:px-8">
-      <div>
-        <h1 className="font-display text-3xl font-bold text-ink sm:text-4xl">{t.map.title}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted sm:text-base">{t.map.subtitle}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-bold text-ink sm:text-4xl">{t.map.title}</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted sm:text-base">{t.map.subtitle}</p>
+        </div>
+
+        <ScenarioToggle
+          scenario={scenario}
+          disabled={replanning || !plan}
+          onPick={onPickScenario}
+          variant="light"
+        />
+      </div>
+
+      {/* Time Slider Bar */}
+      <div className="mt-5 rounded-card border border-line bg-white p-4 shadow-sm">
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            aria-pressed={playing}
+            onClick={() => setPlaying((p) => !p)}
+            className="min-h-[44px] min-w-[88px] rounded-pill bg-forest px-5 text-sm font-semibold text-offwhite transition hover:opacity-95"
+          >
+            {playing ? t.map.pause : t.map.play}
+          </button>
+
+          <div className="min-w-[200px] flex-1">
+            <div className="flex items-baseline justify-between text-xs">
+              <label htmlFor="map-time-slider" className="font-semibold text-muted">
+                {t.map.timeSliderLabel} ·{' '}
+                <span className="font-display text-base font-bold text-ink">
+                  {formatMinutes(timeMin)}
+                </span>
+              </label>
+              <span className="text-muted">{t.map.speedNote}</span>
+            </div>
+            <input
+              id="map-time-slider"
+              type="range"
+              min={360}
+              max={1200}
+              step={5}
+              value={timeMin}
+              onChange={(e) => {
+                setPlaying(false)
+                setTimeMin(Number(e.target.value))
+              }}
+              className="mt-1.5 w-full accent-forest"
+            />
+          </div>
+
+          <div
+            role="status"
+            aria-live="polite"
+            className={`rounded-pill px-4 py-1.5 text-xs font-semibold ${
+              receivingPlot
+                ? 'bg-tealwater text-white'
+                : !inPowerWindow
+                  ? 'bg-cardbg text-muted border border-line'
+                  : 'bg-turmeric/20 text-ink'
+            }`}
+          >
+            {receivingPlot
+              ? `${t.map.receivingNow}: ${receivingPlot.id} · ${receivingPlot.farmer}`
+              : !inPowerWindow
+                ? t.map.pumpOff
+                : t.map.idleWindow}
+          </div>
+        </div>
       </div>
 
       {loading && !mapData && (
         <div className="py-16 text-center text-muted">{t.common.loading}</div>
       )}
 
-      {error && (
+      {(error || replanError) && (
         <div className="mt-6 rounded-2xl border border-clayred/40 bg-clayred/10 p-4 text-sm font-semibold text-clayred">
-          {error}
+          {error || replanError}
         </div>
       )}
 
       {mapData && (
         <div className="mt-6 grid items-start gap-6 md:grid-cols-12">
-          <div className="min-w-0 md:col-span-7 lg:col-span-8">
+          <div className="min-w-0 space-y-5 md:col-span-7 lg:col-span-8">
             <LeafletMap
               mapData={mapData}
               planPlots={plan?.plots ?? []}
               selectedPlotId={selectedPlotId}
+              activeReceivingId={receivingPlot?.id ?? null}
               onSelectPlot={setSelectedPlotId}
             />
+
+            {/* Plan time panel */}
+            {plan && (
+              <div className="rounded-card border border-line bg-white p-5">
+                <h2 className="font-display text-lg font-bold text-ink">
+                  {t.map.planTimeTitle} ({formatMinutes(timeMin)})
+                </h2>
+                <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {plan.plots.map((p) => {
+                    const soFar = deliveredSoFar(p.slots, p.litres)
+                    const active = receivingPlot?.id === p.id
+                    return (
+                      <div
+                        key={p.id}
+                        className={`rounded-xl border p-3 text-xs ${
+                          active ? 'border-tealwater bg-tealwater/10' : 'border-line bg-cardbg'
+                        }`}
+                      >
+                        <div className="font-semibold text-ink">
+                          {p.id} · {p.farmer}
+                        </div>
+                        <div className="mt-0.5 font-display text-sm font-bold text-ink">
+                          {formatLitres(soFar)} / {formatLitres(p.litres)} L
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Receipts list under the map */}
+            {plan && plan.receipts.length > 0 && (
+              <div className="rounded-card border border-line bg-cardbg p-5">
+                <h3 className="font-display text-lg font-bold text-forest">
+                  {t.turns.receiptsTitle} ({plan.receipts.length})
+                </h3>
+                <ul className="mt-3 space-y-2 text-sm text-ink">
+                  {plan.receipts.map((r) => (
+                    <li
+                      key={r.plot}
+                      className="rounded-xl border border-line bg-white px-4 py-2 font-medium"
+                    >
+                      {lang === 'en' ? r.text_en : r.text_kn}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           <div
