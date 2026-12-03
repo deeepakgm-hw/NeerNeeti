@@ -7,6 +7,7 @@ import sqlite3
 from .engine.crops import DEFAULT_POWER_WINDOWS, DEFAULT_PUMP_RATE_LPM, DEFAULT_STOCK_L
 from .engine.geo import centroid_lnglat, haversine_m, offsets_to_ring
 from .engine.needscore import DEFAULT_WEIGHTS
+from .engine.passbook import GENESIS_HASH, compute_delivery_hash
 from .engine.seed_village import (
     DAVANGERE_LAT,
     DAVANGERE_LON,
@@ -23,6 +24,34 @@ def seed_if_empty(conn: sqlite3.Connection) -> None:
         reset_database(conn)
     else:
         _backfill_seed_geometries(conn)
+        _backfill_delivery_hashes(conn)
+
+
+def _backfill_delivery_hashes(conn: sqlite3.Connection) -> None:
+    """Ensure legacy delivery rows have a valid SHA-256 hash chain."""
+    missing = conn.execute(
+        "SELECT COUNT(*) FROM deliveries WHERE entry_hash IS NULL"
+    ).fetchone()[0]
+    if missing == 0:
+        return
+    rows = conn.execute("SELECT * FROM deliveries ORDER BY id ASC").fetchall()
+    prev = GENESIS_HASH
+    for r in rows:
+        h = compute_delivery_hash(
+            prev_hash=prev,
+            date=str(r["date"]),
+            plot_id=str(r["plot_id"]),
+            requested_L=float(r["requested_L"]),
+            allocated_L=float(r["allocated_L"]),
+            delivered_L=float(r["delivered_L"]),
+            note=str(r["note"] or ""),
+        )
+        conn.execute(
+            "UPDATE deliveries SET prev_hash = ?, entry_hash = ? WHERE id = ?",
+            (prev, h, r["id"]),
+        )
+        prev = h
+    conn.commit()
 
 
 def _backfill_seed_geometries(conn: sqlite3.Connection) -> None:
@@ -128,13 +157,34 @@ def reset_database(conn: sqlite3.Connection) -> None:
         ),
     )
 
+    prev_hash = GENESIS_HASH
     for rec in build_seed_deliveries():
+        note = "sample data"
+        entry_hash = compute_delivery_hash(
+            prev_hash=prev_hash,
+            date=rec.date,
+            plot_id=rec.plot_id,
+            requested_L=rec.requested_L,
+            allocated_L=rec.allocated_L,
+            delivered_L=rec.delivered_L,
+            note=note,
+        )
         conn.execute(
             """
-            INSERT INTO deliveries (date, plot_id, requested_L, allocated_L, delivered_L, note)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO deliveries (date, plot_id, requested_L, allocated_L, delivered_L, note, prev_hash, entry_hash)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (rec.date, rec.plot_id, rec.requested_L, rec.allocated_L, rec.delivered_L, "sample data"),
+            (
+                rec.date,
+                rec.plot_id,
+                rec.requested_L,
+                rec.allocated_L,
+                rec.delivered_L,
+                note,
+                prev_hash,
+                entry_hash,
+            ),
         )
+        prev_hash = entry_hash
 
     conn.commit()
