@@ -5,7 +5,7 @@ test('NeerNeeti full demo path smoke test', async ({ page }) => {
 
   // 1. Dashboard loads
   await expect(page.getByRole('heading', { name: /Six farmers/i })).toBeVisible()
-  await expect(page.getByText('Ramesh')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Ramesh/i })).toBeVisible()
 
   // 2. Field Update -> Touch the soil
   await page.getByRole('button', { name: 'Field Update' }).click()
