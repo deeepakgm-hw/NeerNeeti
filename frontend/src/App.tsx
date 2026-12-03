@@ -177,7 +177,7 @@ export default function App() {
 
   if (route === 'dashboard' || route === 'water') {
     return (
-      <div className="min-h-screen bg-[#F7F5EF] text-[#16241F] lg:pl-[260px]">
+      <div className="min-h-screen bg-[#F7F5EF] text-[#16241F] md:pl-[260px]">
         <TopNav route={route} onNavigate={navigate} wsStatus={wsStatus} authUser={authUser} />
         <Dashboard
           route={route}
@@ -204,7 +204,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F5EF] text-[#16241F] lg:pl-[260px]">
+    <div className="min-h-screen bg-[#F7F5EF] text-[#16241F] md:pl-[260px]">
       <TopNav route={route} onNavigate={navigate} wsStatus={wsStatus} authUser={authUser} />
       <main>
         {route === 'land' && <BhoomiLand onNavigate={navigate} onPlanDataChanged={refreshPlan} />}
