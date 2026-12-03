@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react'
-import { getMap, type MapResponse } from '../api/client'
+import {
+  checkBhoomiToken,
+  getMap,
+  listBhoomiRecords,
+  lookupBhoomiGis,
+  uploadBhoomiDocument,
+  verifyBhoomiRecord,
+  type BhoomiLandRecord,
+  type MapResponse,
+} from '../api/client'
 import type { RouteKey } from '../components/TopNav'
 import { useI18n } from '../i18n'
 
@@ -10,10 +19,27 @@ interface BhoomiLandProps {
 export function BhoomiLand({ onNavigate }: BhoomiLandProps) {
   const { lang, t } = useI18n()
   const [mapData, setMapData] = useState<MapResponse | null>(null)
-  const [selectedDocName, setSelectedDocName] = useState<string | null>(null)
+  const [records, setRecords] = useState<BhoomiLandRecord[]>([])
+  const [pendingCount, setPendingCount] = useState(0)
+  const [uploading, setUploading] = useState(false)
+  const [docLang, setDocLang] = useState('en')
+  const [statusMsg, setStatusMsg] = useState<string | null>(null)
+  const [surveyQuery, setSurveyQuery] = useState('145/2')
+  const [gisResult, setGisResult] = useState<string | null>(null)
+  const [tokenCheckMsg, setTokenCheckMsg] = useState<string | null>(null)
+
+  const refresh = () => {
+    getMap().then(setMapData).catch(() => {})
+    listBhoomiRecords()
+      .then((res) => {
+        setRecords(res.records)
+        setPendingCount(res.pending_count)
+      })
+      .catch(() => {})
+  }
 
   useEffect(() => {
-    getMap().then(setMapData).catch(() => {})
+    refresh()
   }, [])
 
   const mappedCount = mapData ? mapData.plots.filter((p) => !p.unmapped).length : 0
@@ -21,6 +47,56 @@ export function BhoomiLand({ onNavigate }: BhoomiLandProps) {
   const totalAcres = mapData
     ? mapData.plots.reduce((acc, p) => acc + (p.area_acre || 0), 0).toFixed(2)
     : '—'
+
+  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploading(true)
+    setStatusMsg(null)
+    try {
+      const res = await uploadBhoomiDocument(file, docLang)
+      setStatusMsg(
+        res.ocr.ok
+          ? `Extracted ${res.id} via ${res.ocr.provider} (${Math.round(res.ocr.confidence * 100)}% confidence)`
+          : `Saved ${res.id} (${res.ocr.error || 'OCR unavailable'})`,
+      )
+      refresh()
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Upload failed')
+    } finally {
+      setUploading(false)
+      e.target.value = ''
+    }
+  }
+
+  const handleVerify = async (rec: BhoomiLandRecord, decision: 'VERIFIED' | 'REJECTED') => {
+    const res = await verifyBhoomiRecord(rec.id, decision, rec.fields)
+    setStatusMsg(
+      `${rec.id} marked ${res.status}${res.verification_token ? ` · Token: ${res.verification_token}` : ''}`,
+    )
+    refresh()
+  }
+
+  const handleCheckToken = async (rec: BhoomiLandRecord) => {
+    if (!rec.verification_token) return
+    const res = await checkBhoomiToken(rec.id, rec.verification_token)
+    setTokenCheckMsg(
+      `${rec.id}: Token ${res.token_valid ? 'VALID' : 'INVALID'} · Audit Chain ${
+        res.audit_chain_valid ? 'VALID' : 'BROKEN'
+      }`,
+    )
+  }
+
+  const handleGisLookup = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setGisResult(null)
+    try {
+      const p = await lookupBhoomiGis(surveyQuery)
+      setGisResult(`${p.parcel_id}: ${p.area_gis} acres (${p.source})`)
+    } catch (err) {
+      setGisResult(err instanceof Error ? err.message : 'Not found')
+    }
+  }
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-8">
@@ -44,7 +120,7 @@ export function BhoomiLand({ onNavigate }: BhoomiLandProps) {
         </button>
       </div>
 
-      {/* Honest Parcel Metrics */}
+      {/* Honest Parcel & Document Metrics */}
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         <div className="rounded-card border border-line bg-white p-5">
           <div className="text-xs font-semibold uppercase tracking-wide text-muted">
@@ -62,17 +138,145 @@ export function BhoomiLand({ onNavigate }: BhoomiLandProps) {
         </div>
         <div className="rounded-card border border-line bg-white p-5">
           <div className="text-xs font-semibold uppercase tracking-wide text-muted">
-            SIH Document Verification
+            Pending Document Review
           </div>
-          <div className="mt-2 text-sm font-semibold text-amber-800">
-            Integration Boundary Ready (SIH Service Not Connected)
+          <div className="mt-2 font-display text-3xl font-bold text-ink">{pendingCount}</div>
+        </div>
+      </div>
+
+      {/* Live Document Digitization & Verification */}
+      <div className="mt-8 rounded-card border border-line bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="font-display text-xl font-bold text-ink">
+              Land Record Digitization &amp; Verification (Bhoomi OCR)
+            </h2>
+            <p className="mt-1 text-xs text-muted">
+              Upload Pahani / RTC / 7-12 images or text extracts. Runs offline Tesseract OCR,
+              multilingual field extraction, GIS cross-check, and human verification with SHA-256
+              audit chaining.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={docLang}
+              onChange={(e) => setDocLang(e.target.value)}
+              className="min-h-[40px] rounded-pill border border-line bg-cardbg px-3 text-xs font-semibold text-ink"
+            >
+              <option value="en">English</option>
+              <option value="kn">Kannada</option>
+              <option value="hi">Hindi</option>
+              <option value="mr">Marathi</option>
+              <option value="ta">Tamil</option>
+              <option value="te">Telugu</option>
+            </select>
+            <label className="inline-flex min-h-[40px] cursor-pointer items-center rounded-pill bg-forest px-4 text-xs font-semibold text-offwhite hover:opacity-95">
+              {uploading ? 'Processing...' : 'Upload Document'}
+              <input
+                type="file"
+                accept=".png,.jpg,.jpeg,.txt"
+                onChange={handleUpload}
+                className="hidden"
+              />
+            </label>
           </div>
         </div>
+
+        {statusMsg && (
+          <div className="mt-4 rounded-xl border border-tealwater/40 bg-tealwater/10 px-4 py-2 text-xs font-semibold text-ink">
+            {statusMsg}
+          </div>
+        )}
+        {tokenCheckMsg && (
+          <div className="mt-2 rounded-xl border border-forest/40 bg-forest/10 px-4 py-2 text-xs font-semibold text-forest">
+            {tokenCheckMsg}
+          </div>
+        )}
+
+        {records.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">
+            No land documents uploaded yet. Upload a PNG/JPEG scan or `.txt` land record extract to
+            begin human-in-the-loop verification.
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {records.map((rec) => (
+              <div key={rec.id} className="rounded-2xl border border-line bg-cardbg p-4 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-semibold text-ink">
+                    {rec.id} · {rec.filename}{' '}
+                    <span className="text-xs font-normal text-muted">({rec.ocr_provider})</span>
+                  </div>
+                  <span className="rounded-pill bg-white px-3 py-0.5 text-xs font-semibold text-forest">
+                    {rec.status}
+                  </span>
+                </div>
+                <div className="mt-2 grid gap-2 text-xs sm:grid-cols-3">
+                  <div>Survey: {rec.fields.survey_number || '—'}</div>
+                  <div>Khata: {rec.fields.khata_number || '—'}</div>
+                  <div>Owner: {rec.fields.owner_name || '—'}</div>
+                  <div>Area: {rec.fields.plot_area || '—'}</div>
+                  <div>Village: {rec.fields.village || '—'}</div>
+                  <div>District: {rec.fields.district || '—'}</div>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {rec.status !== 'VERIFIED' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleVerify(rec, 'VERIFIED')}
+                        className="rounded-pill bg-tealwater px-3.5 py-1.5 text-xs font-semibold text-white"
+                      >
+                        ✓ Verify &amp; Sign
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleVerify(rec, 'REJECTED')}
+                        className="rounded-pill border border-clayred/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-clayred"
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )}
+                  {rec.verification_token && (
+                    <button
+                      type="button"
+                      onClick={() => handleCheckToken(rec)}
+                      className="rounded-pill border border-forest/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-forest"
+                    >
+                      Verify QR Token ({rec.verification_token})
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Cadastral GIS Lookup */}
+      <div className="mt-8 rounded-card border border-line bg-white p-6">
+        <h2 className="font-display text-xl font-bold text-ink">Cadastral Survey GIS Lookup</h2>
+        <form onSubmit={handleGisLookup} className="mt-3 flex flex-wrap items-center gap-2">
+          <input
+            value={surveyQuery}
+            onChange={(e) => setSurveyQuery(e.target.value)}
+            placeholder="e.g. 145/2"
+            className="min-h-[40px] rounded-xl border border-line px-3 text-sm text-ink"
+          />
+          <button
+            type="submit"
+            className="min-h-[40px] rounded-pill bg-forest px-4 text-xs font-semibold text-offwhite"
+          >
+            Lookup Parcel
+          </button>
+          {gisResult && <span className="text-xs font-semibold text-forest">{gisResult}</span>}
+        </form>
       </div>
 
       {/* Parcel Registry */}
       <div className="mt-8 rounded-card border border-line bg-white p-6">
-        <h2 className="font-display text-xl font-bold text-ink">Registered Land Parcels</h2>
+        <h2 className="font-display text-xl font-bold text-ink">Registered Village Plots</h2>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-xs uppercase text-muted">
@@ -108,54 +312,6 @@ export function BhoomiLand({ onNavigate }: BhoomiLandProps) {
               ))}
             </tbody>
           </table>
-        </div>
-      </div>
-
-      {/* SIH Land-Record Digitizer Integration Boundary */}
-      <div className="mt-8 rounded-card border border-amber-300/70 bg-amber-50/70 p-6">
-        <h2 className="font-display text-xl font-bold text-ink">
-          SIH Land-Record Digitizer & Verification Bridge
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          Designed to connect to the existing SIH multi-service pipeline (OCR Pipeline, Extraction
-          Engine, GIS Service, and SHA-256 Digital RoR / QR Certificate Generator). No verification
-          result is fabricated when the external SIH services are offline.
-        </p>
-
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-line bg-white p-4">
-            <div className="text-xs font-semibold uppercase text-muted">
-              1. Document Upload Staging (Pahani / RTC / 7-12)
-            </div>
-            <input
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg"
-              onChange={(e) => setSelectedDocName(e.target.files?.[0]?.name ?? null)}
-              className="mt-3 block w-full text-xs text-ink"
-            />
-            {selectedDocName ? (
-              <p className="mt-2 text-xs font-semibold text-amber-800">
-                Staged locally: {selectedDocName} — connect SIH OCR service (`POST /ocr/extract`) to
-                extract multilingual fields and route to human verification.
-              </p>
-            ) : (
-              <p className="mt-2 text-xs text-muted">
-                Pending verification queue: 0 (SIH API gateway not connected).
-              </p>
-            )}
-          </div>
-
-          <div className="rounded-2xl border border-line bg-white p-4 text-xs text-ink">
-            <div className="font-semibold uppercase text-muted">
-              2. Documented SIH API Contract
-            </div>
-            <ul className="mt-2 space-y-1 font-mono text-[11px] text-ink/85">
-              <li>POST /ocr/extract (7 Indic languages + deskew)</li>
-              <li>POST /extraction/parse &amp; /extraction/validate</li>
-              <li>GET /gis/parcel/{'{survey_number}'} (PostGIS area check)</li>
-              <li>GET /verify/{'{certificate_id}'} (QR + SHA-256 audit)</li>
-            </ul>
-          </div>
         </div>
       </div>
     </div>
