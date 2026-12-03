@@ -1,15 +1,16 @@
 # NeerNeeti Status
 
 ## Current Step
-Task 4 (Lifeline Rule) complete on branch `feat/lifeline-rule`.
+Login, Dynamic Farmer Management & Real-Time WebSocket Sync complete on branch `feat/farmer-auth-live-sync` (branched from `main` after merging & pushing Tasks 2–4).
 
 ## What is done
-- Task 0B, Task 1 (`feat/land-map` merged to `main`), Task 2 (`feat/tail-end-shield`), Task 3 (`feat/tamper-evident-passbook`).
-- Task 4 (Lifeline Rule):
-  - `crops.py` & `allocator.py`: `is_perennial` flag on `areca`, feasible `min_allocations_L` lower bounds in two-stage GLOP LP.
-  - `db.py`, `seed.py`, `schemas.py`, `main.py`: `lifeline_pct` group setting (default `0.0`, options `0% / 15% / 25% / 35%`).
-  - `test_lifeline.py`: unit & API tests for perennial lifeline protection (34/34 pytest passing).
-  - `Dashboard.tsx`, `TurnList.tsx`, `client.ts`, `en.json`, `kn.json`: Lifeline selector and `"Perennial lifeline"` chip with illustrative-rule note.
+- Tasks 0B–4 merged & pushed to `origin/main` (`a37d187`).
+- Login, Dynamic Farmer Onboarding & Live Sync (`feat/farmer-auth-live-sync`):
+  - `db.py`, `seed.py`, `auth.py`: `farmers`, `sessions`, `app_meta` tables, `scrypt` PIN hashing (`0000` Coordinator / `1234` Farmers, Demo/Local Only), SQLite WAL + `busy_timeout`.
+  - `quorum.py`, `main.py`: Dynamic majority quorum `floor(N/2) + 1`, frozen participant list per Sabha session, optional polygon on `POST /api/plots` with village-median distance fallback, soft farmer deactivation (`PATCH /api/farmers/{id}/status`).
+  - `ws.py`, `useWebSocketSync.ts`: Native FastAPI `/ws` real-time sync with versioned envelopes, persist-then-broadcast, reconnect resync, and `Live` indicator.
+  - `Login.tsx`, `AddFarmerModal.tsx`, `TopNav.tsx`, `Dashboard.tsx`, `ShareCard.tsx`, `FarmerView.tsx`, `SabhaMode.tsx`, `Ledger.tsx`: Uploaded farmland hero + `NN` monogram logo, optional `/login`, 1-tap demo role switch, and multi-tab live voting.
+  - Tests: `43 passed` (`pytest`), `npm run build` passed, `3 passed` (`npx playwright test --workers=1`).
 
 ## How to run
 - One-command demo start: `.\start-demo.ps1`
@@ -19,4 +20,4 @@ Task 4 (Lifeline Rule) complete on branch `feat/lifeline-rule`.
 - Playwright E2E: `cd frontend; npx playwright test`
 
 ## What is next
-- Task 1: Land Map "Jala-Naksha" (when approved).
+- Resume Task 5+ from Master Prompt v2 when ready.
