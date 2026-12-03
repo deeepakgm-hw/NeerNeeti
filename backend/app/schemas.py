@@ -24,7 +24,7 @@ class SettingsUpdate(BaseModel):
     pump_rate_lpm: float | None = Field(default=None, gt=0)
     windows: list[list[int]] | None = None
     stock_L: float | None = Field(default=None, ge=0)
-    quorum: int | None = Field(default=None, ge=1, le=6)
+    quorum: int | None = Field(default=None, ge=1)
     tail_end_shield: bool | None = None
     lifeline_pct: float | None = Field(default=None, ge=0.0, le=0.50)
 
@@ -83,5 +83,41 @@ class PlotCreateRequest(BaseModel):
     crop_key: str
     soil_key: str
     stage: str
-    geometry: dict
+    area_acre: float = Field(default=1.0, gt=0.05, le=20.0)
+    geometry: dict | None = None
     conveyance_type: Literal["channel", "pipe"] = "channel"
+    distance_m: float | None = Field(default=None, ge=0)
+    phone: str = Field(default="", max_length=24)
+    pin: str = Field(default="1234", min_length=4, max_length=12)
+    notes: str = Field(default="", max_length=240)
+
+
+class FarmerUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=60)
+    phone: str | None = Field(default=None, max_length=24)
+    notes: str | None = Field(default=None, max_length=240)
+    crop_key: str | None = None
+    soil_key: str | None = None
+    stage: str | None = None
+    area_acre: float | None = Field(default=None, gt=0.05, le=20.0)
+    conveyance_type: Literal["channel", "pipe"] | None = None
+    distance_m: float | None = Field(default=None, ge=0)
+
+
+class FarmerStatusRequest(BaseModel):
+    status: Literal["active", "inactive"]
+
+
+class LoginRequest(BaseModel):
+    farmer_id: str = Field(min_length=1)
+    pin: str = Field(min_length=1)
+
+
+class DemoSwitchRequest(BaseModel):
+    farmer_id: str = Field(min_length=1)
+
+
+class SingleVoteRequest(BaseModel):
+    plot_id: str = Field(min_length=1)
+    vote: Literal["none", "agree", "concern"]
+    concern: str = ""
