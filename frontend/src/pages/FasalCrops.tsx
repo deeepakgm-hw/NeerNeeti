@@ -1,9 +1,9 @@
-import type { PlanPlot } from '../api/client'
+import type { PlotPlan } from '../api/client'
 import { useI18n } from '../i18n'
 import { TIER_COLORS, formatLitres } from '../utils/format'
 
 interface FasalCropsProps {
-  plots: PlanPlot[]
+  plots: PlotPlan[]
 }
 
 export function FasalCrops({ plots }: FasalCropsProps) {
