@@ -32,6 +32,8 @@ export interface PlotPlan {
   conveyance_loss_L?: number
   delivery_factor?: number
   distance_m?: number
+  is_perennial?: boolean
+  lifeline_min_L?: number
   slots: [number, number][]
 }
 
@@ -88,6 +90,7 @@ export interface PlanResponse {
   quorum?: number
   agree_count?: number
   tail_end_shield?: boolean
+  lifeline_pct?: number
   weights?: Record<keyof NeedBreakdown, number>
   votes?: VoteEntry[]
 }
@@ -158,6 +161,7 @@ export async function updateSettings(body: {
   nudge_cap?: number
   quorum?: number
   tail_end_shield?: boolean
+  lifeline_pct?: number
 }): Promise<unknown> {
   const res = await fetch('/api/settings', {
     method: 'PUT',
