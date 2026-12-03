@@ -13,8 +13,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from .db import get_connection, init_db
 from .engine.allocator import allocate_water
 from .engine.benchmark import run_benchmark
-from .engine.crops import CROPS, compute_raw_mm, compute_taw_mm
+from .engine.crops import CROPS, SOILS, STAGES, compute_raw_mm, compute_taw_mm
 from .engine.explain import explain_turn
+from .engine.geo import (
+    centroid_lnglat,
+    haversine_m,
+    polygon_area_m2,
+    translate_ring,
+    validate_polygon,
+)
 from .engine.ledger import (
     DeliveryRecord,
     compute_debts_and_nudges,
@@ -28,10 +35,13 @@ from .engine.scheduler import compute_supply_cap_L, schedule_turns
 from .engine.soil_input import soil_input_to_depletion
 from .engine.waterbalance import plot_demand_litres
 from .schemas import (
+    BorewellUpdateRequest,
     ConfirmPlanRequest,
     DeliveriesRequest,
     PlanCreateRequest,
+    PlotCreateRequest,
     PlotUpdate,
+    PolygonUpdateRequest,
     ReplanRequest,
     SettingsUpdate,
     SoilUpdateRequest,
@@ -570,3 +580,225 @@ def run_benchmark_endpoint() -> dict[str, Any]:
 def reset_demo(conn: sqlite3.Connection = Depends(get_db)) -> dict[str, str]:
     reset_database(conn)
     return {"status": "reset"}
+
+
+def _extract_ring(geometry: dict[str, Any]) -> list[Any]:
+    if not isinstance(geometry, dict) or geometry.get("type") != "Polygon":
+        raise HTTPException(status_code=422, detail="Geometry must be a GeoJSON Polygon.")
+    coords = geometry.get("coordinates")
+    if not isinstance(coords, list) or len(coords) == 0 or not isinstance(coords[0], list):
+        raise HTTPException(status_code=422, detail="Polygon coordinates must be a non-empty ring list.")
+    return coords[0]
+
+
+def _build_map_payload(conn: sqlite3.Connection) -> dict[str, Any]:
+    s_row = conn.execute(
+        "SELECT borewell_lat, borewell_lng, borewell_label FROM settings WHERE id = 1"
+    ).fetchone()
+    b_lat = float(s_row["borewell_lat"])
+    b_lng = float(s_row["borewell_lng"])
+    b_label = str(s_row["borewell_label"])
+
+    rows = conn.execute("SELECT * FROM plots ORDER BY id").fetchall()
+    distances = sorted(
+        [(float(r["distance_m"] or 0.0), r["id"]) for r in rows],
+        key=lambda x: (-x[0], x[1]),
+    )
+    far_ids = {pid for _, pid in distances[:2]}
+
+    min_lat, max_lat = b_lat, b_lat
+    min_lng, max_lng = b_lng, b_lng
+    plots_out: list[dict[str, Any]] = []
+
+    for r in rows:
+        geom = json.loads(r["geometry"]) if r["geometry"] else None
+        if geom and geom.get("coordinates"):
+            for lng, lat in geom["coordinates"][0]:
+                min_lat = min(min_lat, lat)
+                max_lat = max(max_lat, lat)
+                min_lng = min(min_lng, lng)
+                max_lng = max(max_lng, lng)
+        crop = CROPS[r["crop_key"]]
+        plots_out.append(
+            {
+                "id": r["id"],
+                "farmer": r["farmer"],
+                "crop": r["crop_key"],
+                "crop_en": crop.name_en,
+                "crop_kn": crop.name_kn,
+                "stage": r["stage"],
+                "area_acre": round(float(r["area_acre"]), 3),
+                "geometry": geom,
+                "centroid": {
+                    "lat": round(float(r["centroid_lat"] or b_lat), 7),
+                    "lng": round(float(r["centroid_lng"] or b_lng), 7),
+                },
+                "distance_m": round(float(r["distance_m"] or 0.0), 1),
+                "conveyance_type": r["conveyance_type"] or "channel",
+                "geometry_source": r["geometry_source"] or "seed",
+                "far_from_borewell": r["id"] in far_ids,
+            }
+        )
+
+    return {
+        "borewell": {"lat": b_lat, "lng": b_lng, "label": b_label},
+        "plots": plots_out,
+        "bounds": [[min_lat, min_lng], [max_lat, max_lng]],
+    }
+
+
+@app.get("/api/map")
+def get_map(conn: sqlite3.Connection = Depends(get_db)) -> dict[str, Any]:
+    return _build_map_payload(conn)
+
+
+@app.put("/api/borewell")
+def update_borewell(
+    body: BorewellUpdateRequest,
+    conn: sqlite3.Connection = Depends(get_db),
+) -> dict[str, Any]:
+    s_row = conn.execute(
+        "SELECT borewell_lat, borewell_lng, borewell_label FROM settings WHERE id = 1"
+    ).fetchone()
+    old_lat = float(s_row["borewell_lat"])
+    old_lng = float(s_row["borewell_lng"])
+    d_lat = body.lat - old_lat
+    d_lng = body.lng - old_lng
+    new_label = body.label if body.label is not None else s_row["borewell_label"]
+
+    conn.execute(
+        "UPDATE settings SET borewell_lat = ?, borewell_lng = ?, borewell_label = ? WHERE id = 1",
+        (body.lat, body.lng, new_label),
+    )
+
+    rows = conn.execute("SELECT id, geometry, geometry_source FROM plots").fetchall()
+    for r in rows:
+        if not r["geometry"]:
+            continue
+        geom = json.loads(r["geometry"])
+        ring = geom["coordinates"][0]
+        if (r["geometry_source"] or "seed") == "seed":
+            ring = translate_ring(ring, d_lat, d_lng)
+            geom["coordinates"] = [ring]
+        c_lng, c_lat = centroid_lnglat(ring)
+        dist_m = round(haversine_m(body.lat, body.lng, c_lat, c_lng), 1)
+        conn.execute(
+            """
+            UPDATE plots
+            SET geometry = ?, centroid_lat = ?, centroid_lng = ?, distance_m = ?
+            WHERE id = ?
+            """,
+            (json.dumps(geom), c_lat, c_lng, dist_m, r["id"]),
+        )
+    conn.commit()
+    return _build_map_payload(conn)
+
+
+@app.post("/api/plots/{plot_id}/polygon")
+def update_plot_polygon(
+    plot_id: str,
+    body: PolygonUpdateRequest,
+    conn: sqlite3.Connection = Depends(get_db),
+) -> dict[str, Any]:
+    existing = conn.execute("SELECT id FROM plots WHERE id = ?", (plot_id,)).fetchone()
+    if not existing:
+        raise HTTPException(status_code=404, detail="Plot not found")
+
+    raw_ring = _extract_ring(body.geometry)
+    ok, err, closed_ring = validate_polygon(raw_ring)
+    if not ok:
+        raise HTTPException(status_code=422, detail=err)
+
+    _, acres = polygon_area_m2(closed_ring)
+    c_lng, c_lat = centroid_lnglat(closed_ring)
+    s_row = conn.execute("SELECT borewell_lat, borewell_lng FROM settings WHERE id = 1").fetchone()
+    dist_m = round(
+        haversine_m(float(s_row["borewell_lat"]), float(s_row["borewell_lng"]), c_lat, c_lng), 1
+    )
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    conn.execute(
+        """
+        UPDATE plots
+        SET area_acre = ?, geometry = ?, centroid_lat = ?, centroid_lng = ?,
+            distance_m = ?, geometry_source = 'user', updated_at = ?
+        WHERE id = ?
+        """,
+        (
+            round(acres, 3),
+            json.dumps({"type": "Polygon", "coordinates": [closed_ring]}),
+            c_lat,
+            c_lng,
+            dist_m,
+            now_iso,
+            plot_id,
+        ),
+    )
+    conn.commit()
+    m = _build_map_payload(conn)
+    return next(p for p in m["plots"] if p["id"] == plot_id)
+
+
+@app.post("/api/plots")
+def create_plot(
+    body: PlotCreateRequest,
+    conn: sqlite3.Connection = Depends(get_db),
+) -> dict[str, Any]:
+    if body.crop_key not in CROPS:
+        raise HTTPException(status_code=422, detail=f"Unknown crop_key: {body.crop_key}")
+    if body.soil_key not in SOILS:
+        raise HTTPException(status_code=422, detail=f"Unknown soil_key: {body.soil_key}")
+    if body.stage not in STAGES:
+        raise HTTPException(status_code=422, detail=f"Unknown stage: {body.stage}")
+
+    raw_ring = _extract_ring(body.geometry)
+    ok, err, closed_ring = validate_polygon(raw_ring)
+    if not ok:
+        raise HTTPException(status_code=422, detail=err)
+
+    _, acres = polygon_area_m2(closed_ring)
+    c_lng, c_lat = centroid_lnglat(closed_ring)
+    s_row = conn.execute("SELECT borewell_lat, borewell_lng FROM settings WHERE id = 1").fetchone()
+    dist_m = round(
+        haversine_m(float(s_row["borewell_lat"]), float(s_row["borewell_lng"]), c_lat, c_lng), 1
+    )
+
+    existing_ids = {r["id"] for r in conn.execute("SELECT id FROM plots").fetchall()}
+    new_id = next(
+        (ch for ch in "GHIJKLMNOPQRSTUVWXYZ" if ch not in existing_ids),
+        f"P{len(existing_ids) + 1}",
+    )
+    dr_mm = 0.5 * compute_raw_mm(body.crop_key, body.soil_key)
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    conn.execute(
+        """
+        INSERT INTO plots (
+            id, farmer, crop_key, area_acre, soil_key, stage,
+            dr_mm, days_since_last_irrigation, input_source, reading_age_hours, updated_at,
+            geometry, centroid_lat, centroid_lng, distance_m, conveyance_type, geometry_source
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            new_id,
+            body.farmer.strip(),
+            body.crop_key,
+            round(acres, 3),
+            body.soil_key,
+            body.stage,
+            dr_mm,
+            3.0,
+            "hand_feel",
+            0.0,
+            now_iso,
+            json.dumps({"type": "Polygon", "coordinates": [closed_ring]}),
+            c_lat,
+            c_lng,
+            dist_m,
+            body.conveyance_type,
+            "user",
+        ),
+    )
+    conn.commit()
+    m = _build_map_payload(conn)
+    return next(p for p in m["plots"] if p["id"] == new_id)
