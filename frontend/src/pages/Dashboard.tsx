@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import heroImg from '../assets/2e3b901b0c8f32292eba9e42c31f152b.jpg'
-import { resetDemo, updateSettings, type PlanResponse } from '../api/client'
+import heroImg from '../assets/farmland-hero.jpg'
+import { resetDemo, updateSettings, type AuthUser, type PlanResponse } from '../api/client'
 import { NeedScoreBreakdown } from '../components/NeedScoreBreakdown'
 import { SabhaLoop } from '../components/SabhaLoop'
 import { ScenarioToggle, type ScenarioKey } from '../components/ScenarioToggle'
 import { TopNav, type RouteKey } from '../components/TopNav'
 import { TurnList } from '../components/TurnList'
 import { WaterClock } from '../components/WaterClock'
+import type { WsStatus } from '../hooks/useWebSocketSync'
 import { useI18n } from '../i18n'
 import { formatMinutes } from '../utils/format'
 
@@ -21,6 +22,9 @@ interface DashboardProps {
   loading: boolean
   error: string | null
   onRetry: () => void
+  wsStatus: WsStatus
+  authUser: AuthUser | null
+  onOpenAddFarmer: () => void
 }
 
 export function Dashboard({
@@ -34,6 +38,9 @@ export function Dashboard({
   loading,
   error: loadError,
   onRetry,
+  wsStatus,
+  authUser,
+  onOpenAddFarmer,
 }: DashboardProps) {
   const { lang, t } = useI18n()
   const [resetting, setResetting] = useState(false)
@@ -97,7 +104,7 @@ export function Dashboard({
           backgroundSize: 'cover',
         }}
       >
-        <TopNav route={route} onNavigate={onNavigate} onHero />
+        <TopNav route={route} onNavigate={onNavigate} onHero wsStatus={wsStatus} authUser={authUser} />
 
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-end justify-between gap-8 px-4 pb-10 pt-10 sm:px-8 sm:pt-16">
           <div className="max-w-2xl">
@@ -257,6 +264,16 @@ export function Dashboard({
                   )
                 })}
               </div>
+
+              {(!authUser || authUser.role === 'coordinator') && (
+                <button
+                  type="button"
+                  onClick={onOpenAddFarmer}
+                  className="min-h-[44px] rounded-pill bg-forest px-5 text-xs font-semibold text-offwhite transition hover:opacity-95"
+                >
+                  {t.addFarmer.btn}
+                </button>
+              )}
 
               {plan.tail_end_shield && (
                 <span className="text-xs text-muted">{t.turns.tailEndNote}</span>
