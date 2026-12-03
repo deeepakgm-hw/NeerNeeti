@@ -1,48 +1,103 @@
 {
   "label": "Simulation, not a field result",
+  "deficit_explanation": "Sum over days of each plot's standing deficit. A deficit that lasts several days is counted each day.",
   "days": 30,
   "seed": 42,
   "scenarios": {
     "normal": {
-      "fixed_rotation": {
-        "critical_unmet_L": 8075932.2,
-        "fairness_gap": 0.192,
-        "stress_plot_days": 35,
-        "water_beyond_need_L": 194810.1
-      },
       "neerneeti": {
-        "critical_unmet_L": 4850268.2,
+        "critical_deficit_litre_days": 4850268.2,
+        "total_deficit_litre_days": 23845022.2,
+        "critical_need_met_pct": 19.4,
+        "total_need_met_pct": 12.0,
         "fairness_gap": 0.178,
         "stress_plot_days": 42,
-        "water_beyond_need_L": 0.0
+        "water_beyond_need_L": 0.0,
+        "supply_unused_L": 0.0
+      },
+      "area_proportional": {
+        "critical_deficit_litre_days": 7363259.3,
+        "total_deficit_litre_days": 17911377.2,
+        "critical_need_met_pct": 9.3,
+        "total_need_met_pct": 15.3,
+        "fairness_gap": 0.513,
+        "stress_plot_days": 47,
+        "water_beyond_need_L": 0.0,
+        "supply_unused_L": 0.0
+      },
+      "fixed_rotation": {
+        "critical_deficit_litre_days": 8075932.2,
+        "total_deficit_litre_days": 20199099.6,
+        "critical_need_met_pct": 14.2,
+        "total_need_met_pct": 13.1,
+        "fairness_gap": 0.192,
+        "stress_plot_days": 35,
+        "water_beyond_need_L": 194810.1,
+        "supply_unused_L": 0.0
       }
     },
     "shortage": {
-      "fixed_rotation": {
-        "critical_unmet_L": 14982328.6,
-        "fairness_gap": 0.101,
-        "stress_plot_days": 64,
-        "water_beyond_need_L": 35232.6
-      },
       "neerneeti": {
-        "critical_unmet_L": 10251913.1,
+        "critical_deficit_litre_days": 10251913.1,
+        "total_deficit_litre_days": 34454567.7,
+        "critical_need_met_pct": 8.5,
+        "total_need_met_pct": 6.2,
         "fairness_gap": 0.08,
         "stress_plot_days": 77,
-        "water_beyond_need_L": 0.0
+        "water_beyond_need_L": 0.0,
+        "supply_unused_L": 0.0
+      },
+      "area_proportional": {
+        "critical_deficit_litre_days": 12885560.7,
+        "total_deficit_litre_days": 30062900.2,
+        "critical_need_met_pct": 4.8,
+        "total_need_met_pct": 7.0,
+        "fairness_gap": 0.133,
+        "stress_plot_days": 69,
+        "water_beyond_need_L": 0.0,
+        "supply_unused_L": 0.0
+      },
+      "fixed_rotation": {
+        "critical_deficit_litre_days": 14982328.6,
+        "total_deficit_litre_days": 30914060.8,
+        "critical_need_met_pct": 6.4,
+        "total_need_met_pct": 6.7,
+        "fairness_gap": 0.101,
+        "stress_plot_days": 64,
+        "water_beyond_need_L": 35232.6,
+        "supply_unused_L": 0.0
       }
     },
     "power_cut": {
-      "fixed_rotation": {
-        "critical_unmet_L": 11866066.3,
-        "fairness_gap": 0.2,
-        "stress_plot_days": 52,
-        "water_beyond_need_L": 139669.4
-      },
       "neerneeti": {
-        "critical_unmet_L": 7751211.9,
+        "critical_deficit_litre_days": 7751211.9,
+        "total_deficit_litre_days": 29749905.6,
+        "critical_need_met_pct": 12.0,
+        "total_need_met_pct": 8.3,
         "fairness_gap": 0.115,
         "stress_plot_days": 62,
-        "water_beyond_need_L": 0.0
+        "water_beyond_need_L": 0.0,
+        "supply_unused_L": 0.0
+      },
+      "area_proportional": {
+        "critical_deficit_litre_days": 10013202.6,
+        "total_deficit_litre_days": 24171046.3,
+        "critical_need_met_pct": 6.4,
+        "total_need_met_pct": 10.0,
+        "fairness_gap": 0.282,
+        "stress_plot_days": 57,
+        "water_beyond_need_L": 0.0,
+        "supply_unused_L": 0.0
+      },
+      "fixed_rotation": {
+        "critical_deficit_litre_days": 11866066.3,
+        "total_deficit_litre_days": 27782208.7,
+        "critical_need_met_pct": 9.1,
+        "total_need_met_pct": 8.4,
+        "fairness_gap": 0.2,
+        "stress_plot_days": 52,
+        "water_beyond_need_L": 139669.4,
+        "supply_unused_L": 0.0
       }
     }
   }
