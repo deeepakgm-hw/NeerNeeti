@@ -234,3 +234,66 @@ def test_group_scoped_websocket_auth_and_broadcast(client):
         hello = ws.receive_json()
         assert hello["event_type"] == "hello"
         assert hello["payload"]["group_scoped"] is True
+
+
+def test_real_geometry_soil_profile_delivery_events_and_report(client):
+    c, _ = client
+    tok_a, _ = _auth_farmer(c, "Real Farmer A", "reala@example.com")
+    pa = c.post(
+        "/api/groups/my-parcels",
+        headers=_headers(tok_a),
+        json={"name": "Real Plot A", "area_acre": 2.0, "crop_key": "ragi", "soil_key": "red_loam", "stage": "mid"},
+    ).json()
+    assert pa["has_geometry"] is False
+
+    # Map geometry for own parcel
+    g_res = c.patch(
+        f"/api/groups/my-parcels/{pa['id']}/geometry",
+        headers=_headers(tok_a),
+        json={
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [[[75.921, 14.464], [75.922, 14.464], [75.922, 14.465], [75.921, 14.465], [75.921, 14.464]]],
+            }
+        },
+    )
+    assert g_res.status_code == 200
+    assert g_res.json()["has_geometry"] is True
+
+    gid = c.post(
+        "/api/groups",
+        headers=_headers(tok_a),
+        json={"name": "Real Data Group", "parcel_id": pa["id"], "source_lat": 14.4644, "source_lng": 75.9218},
+    ).json()["group"]["id"]
+
+    # Soil profile
+    sp = c.post(
+        f"/api/groups/{gid}/soil-profiles",
+        headers=_headers(tok_a),
+        json={"parcel_id": pa["id"], "soil_type": "Red Loam", "ph": 6.8, "notes": "Lab sample"},
+    )
+    assert sp.status_code == 201
+    sps = c.get(f"/api/groups/{gid}/soil-profiles", headers=_headers(tok_a)).json()
+    assert len(sps["soil_profiles"]) == 1
+    assert sps["soil_profiles"][0]["ph"] == 6.8
+
+    # Start sharing & record actual delivery
+    ses = c.post(f"/api/groups/{gid}/sessions/start", headers=_headers(tok_a)).json()
+    rcpt_id = ses["receipts"][0]["id"]
+    deliv = c.post(
+        f"/api/groups/{gid}/receipts/{rcpt_id}/delivery",
+        headers=_headers(tok_a),
+        json={"delivery_type": "measured", "litres": 12500, "note": "Flow meter"},
+    )
+    assert deliv.status_code == 200
+    assert deliv.json()["receipts"][0]["measured_delivered_L"] == 12500
+
+    # Paginated events, notifications, and farm report
+    evts = c.get(f"/api/groups/{gid}/events?limit=10&offset=0", headers=_headers(tok_a)).json()
+    assert evts["total"] >= 3
+    notifs = c.get("/api/groups/my/notifications", headers=_headers(tok_a)).json()
+    assert len(notifs["notifications"]) >= 3
+    rep = c.get("/api/groups/my/report", headers=_headers(tok_a)).json()
+    assert len(rep["parcels"]) == 1
+    assert len(rep["soil_profiles"]) == 1
+    assert len(rep["allocation_receipts"]) == 1
