@@ -278,3 +278,37 @@ export async function getMap(): Promise<MapResponse> {
   if (!res.ok) throw new Error(`Failed to load map (${res.status})`)
   return res.json()
 }
+
+export async function updateBorewell(body: {
+  lat: number
+  lng: number
+  label?: string
+}): Promise<MapResponse> {
+  const res = await fetch('/api/borewell', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error(`Failed to update borewell (${res.status})`)
+  return res.json()
+}
+
+export async function createPlot(body: {
+  farmer: string
+  crop_key: string
+  soil_key: string
+  stage: string
+  geometry: { type: 'Polygon'; coordinates: number[][][] }
+  conveyance_type: 'channel' | 'pipe'
+}): Promise<MapPlot> {
+  const res = await fetch('/api/plots', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Failed to create plot (${res.status})`)
+  }
+  return res.json()
+}
