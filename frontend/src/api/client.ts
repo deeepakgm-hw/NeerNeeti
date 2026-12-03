@@ -205,3 +205,32 @@ export async function logDeliveries(
   if (!res.ok) throw new Error(`Failed to log deliveries (${res.status})`)
   return res.json()
 }
+
+export interface BenchmarkMetrics {
+  critical_unmet_L: number
+  fairness_gap: number
+  stress_plot_days: number
+  water_beyond_need_L: number
+}
+
+export interface BenchmarkResults {
+  label: string
+  days: number
+  seed: number
+  scenarios: Record<
+    'normal' | 'shortage' | 'power_cut',
+    { fixed_rotation: BenchmarkMetrics; neerneeti: BenchmarkMetrics }
+  >
+}
+
+export async function getBenchmark(): Promise<{ status: string; results: BenchmarkResults | null }> {
+  const res = await fetch('/api/benchmark')
+  if (!res.ok) throw new Error(`Failed to load benchmark (${res.status})`)
+  return res.json()
+}
+
+export async function runBenchmarkApi(): Promise<{ status: string; results: BenchmarkResults }> {
+  const res = await fetch('/api/benchmark/run', { method: 'POST' })
+  if (!res.ok) throw new Error(`Failed to run benchmark (${res.status})`)
+  return res.json()
+}

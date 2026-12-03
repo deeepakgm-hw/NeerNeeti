@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { getLedger, updateSettings, type LedgerResponse } from '../api/client'
+import {
+  getBenchmark,
+  getLedger,
+  runBenchmarkApi,
+  updateSettings,
+  type BenchmarkResults,
+  type LedgerResponse,
+} from '../api/client'
 import { useI18n } from '../i18n'
 import { formatLitres } from '../utils/format'
 
@@ -15,6 +22,8 @@ export function Ledger({ onPlanDataChanged }: LedgerProps) {
   const [data, setData] = useState<LedgerResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [savingCap, setSavingCap] = useState(false)
+  const [benchmark, setBenchmark] = useState<BenchmarkResults | null>(null)
+  const [runningBench, setRunningBench] = useState(false)
 
   const load = (d: 7 | 14) => {
     setLoading(true)
@@ -26,6 +35,22 @@ export function Ledger({ onPlanDataChanged }: LedgerProps) {
   useEffect(() => {
     load(days)
   }, [days])
+
+  useEffect(() => {
+    getBenchmark()
+      .then((res) => setBenchmark(res.results))
+      .catch(() => {})
+  }, [])
+
+  const handleRunBenchmark = async () => {
+    setRunningBench(true)
+    try {
+      const res = await runBenchmarkApi()
+      setBenchmark(res.results)
+    } finally {
+      setRunningBench(false)
+    }
+  }
 
   const changeCap = async (cap: number) => {
     setSavingCap(true)
@@ -194,23 +219,95 @@ export function Ledger({ onPlanDataChanged }: LedgerProps) {
             </div>
           </div>
 
-          {/* Benchmark placeholder (Step 8) */}
-          <div className="mt-8 rounded-card border border-dashed border-line bg-cardbg p-6">
+          {/* Benchmark panel */}
+          <div className="mt-8 rounded-card border border-line bg-cardbg p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <h2 className="font-display text-xl font-bold text-ink">
-                  {t.ledger.benchmarkTitle}
-                </h2>
-                <p className="mt-1 text-sm text-muted">{t.ledger.benchmarkEmpty}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-xl font-bold text-ink">
+                    {t.ledger.benchmarkTitle}
+                  </h2>
+                  <span className="rounded-pill bg-turmeric/25 px-3 py-0.5 text-xs font-semibold text-ink">
+                    {t.ledger.simLabel}
+                  </span>
+                </div>
+                {!benchmark && (
+                  <p className="mt-1 text-sm text-muted">{t.ledger.benchmarkEmpty}</p>
+                )}
               </div>
               <button
                 type="button"
-                disabled
-                className="min-h-[44px] cursor-not-allowed rounded-pill bg-line px-5 text-sm font-semibold text-muted"
+                disabled={runningBench}
+                onClick={handleRunBenchmark}
+                className="min-h-[44px] rounded-pill bg-forest px-5 text-sm font-semibold text-offwhite transition hover:opacity-95 disabled:opacity-60"
               >
-                {t.ledger.runBenchmark}
+                {runningBench ? t.ledger.runningBenchmark : t.ledger.runBenchmark}
               </button>
             </div>
+
+            {benchmark && (
+              <div className="mt-5 grid gap-4 md:grid-cols-3">
+                {(['normal', 'shortage', 'power_cut'] as const).map((sc) => {
+                  const row = benchmark.scenarios[sc]
+                  return (
+                    <div key={sc} className="rounded-2xl border border-line bg-white p-4">
+                      <h3 className="font-display text-lg font-bold text-forest">
+                        {t.ledger.scenarios[sc]}
+                      </h3>
+                      <table className="mt-3 w-full text-xs">
+                        <thead>
+                          <tr className="border-b border-line text-muted">
+                            <th className="py-1 text-left">Metric</th>
+                            <th className="py-1 text-right">{t.ledger.fixedPolicy}</th>
+                            <th className="py-1 text-right font-bold text-forest">
+                              {t.ledger.neerPolicy}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-line/50">
+                          <tr>
+                            <td className="py-1.5">{t.ledger.metrics.critical_unmet_L}</td>
+                            <td className="py-1.5 text-right">
+                              {formatLitres(row.fixed_rotation.critical_unmet_L)}
+                            </td>
+                            <td className="py-1.5 text-right font-bold text-forest">
+                              {formatLitres(row.neerneeti.critical_unmet_L)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-1.5">{t.ledger.metrics.fairness_gap}</td>
+                            <td className="py-1.5 text-right">
+                              {row.fixed_rotation.fairness_gap.toFixed(3)}
+                            </td>
+                            <td className="py-1.5 text-right font-bold text-forest">
+                              {row.neerneeti.fairness_gap.toFixed(3)}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-1.5">{t.ledger.metrics.stress_plot_days}</td>
+                            <td className="py-1.5 text-right">
+                              {row.fixed_rotation.stress_plot_days}
+                            </td>
+                            <td className="py-1.5 text-right font-bold text-forest">
+                              {row.neerneeti.stress_plot_days}
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="py-1.5">{t.ledger.metrics.water_beyond_need_L}</td>
+                            <td className="py-1.5 text-right">
+                              {formatLitres(row.fixed_rotation.water_beyond_need_L)}
+                            </td>
+                            <td className="py-1.5 text-right font-bold text-forest">
+                              {formatLitres(row.neerneeti.water_beyond_need_L)}
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
           {/* Delivery Log */}

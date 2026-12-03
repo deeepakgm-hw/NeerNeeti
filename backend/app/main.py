@@ -3,6 +3,7 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 import json
+from pathlib import Path
 import sqlite3
 from typing import Any, Literal
 
@@ -11,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .db import get_connection, init_db
 from .engine.allocator import allocate_water
+from .engine.benchmark import run_benchmark
 from .engine.crops import CROPS, compute_raw_mm, compute_taw_mm
 from .engine.explain import explain_turn
 from .engine.ledger import (
@@ -543,6 +545,23 @@ def soil_update(
         "input_source": input_source,
         "confidence": confidence,
     }
+
+
+BENCHMARK_PATH = Path(__file__).with_name("benchmark_results.json")
+
+
+@app.get("/api/benchmark")
+def get_benchmark() -> dict[str, Any]:
+    if not BENCHMARK_PATH.exists():
+        return {"status": "not_run", "results": None}
+    data = json.loads(BENCHMARK_PATH.read_text(encoding="utf-8"))
+    return {"status": "ready", "results": data}
+
+
+@app.post("/api/benchmark/run")
+def run_benchmark_endpoint() -> dict[str, Any]:
+    data = run_benchmark(days=30, seed=42, output_path=BENCHMARK_PATH)
+    return {"status": "ready", "results": data}
 
 
 @app.post("/api/reset")

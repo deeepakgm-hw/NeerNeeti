@@ -93,8 +93,23 @@
     "delivered": "Delivered",
     "note": "Note",
     "benchmarkTitle": "30-day Benchmark",
-    "benchmarkEmpty": "No benchmark run yet. Simulation results will appear here in Step 8.",
-    "runBenchmark": "Run benchmark (coming in Step 8)"
+    "benchmarkEmpty": "No benchmark run yet. Click Run benchmark to simulate 30 days across 3 scenarios.",
+    "runBenchmark": "Run benchmark",
+    "runningBenchmark": "Running 30-day simulation...",
+    "simLabel": "Simulation, not a field result",
+    "fixedPolicy": "Fixed rotation",
+    "neerPolicy": "NeerNeeti",
+    "metrics": {
+      "critical_unmet_L": "Critical unmet (L)",
+      "fairness_gap": "Fairness gap",
+      "stress_plot_days": "Stress plot-days",
+      "water_beyond_need_L": "Water beyond need (L)"
+    },
+    "scenarios": {
+      "normal": "Normal",
+      "shortage": "30% Shortage",
+      "power_cut": "Power cut"
+    }
   },
   "field": {
     "title": "Touch the soil",
