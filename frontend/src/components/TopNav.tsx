@@ -54,6 +54,7 @@ export function TopNav({
 
   const quickLinks: { key: RouteKey; label: string }[] = [
     { key: 'map', label: t.nav.map },
+    { key: 'ledger', label: t.nav.ledger },
     { key: 'field', label: t.nav.field },
     { key: 'farmer', label: t.nav.farmer },
     { key: 'share', label: t.nav.share },
