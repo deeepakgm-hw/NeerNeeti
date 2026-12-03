@@ -1,15 +1,16 @@
 # NeerNeeti Status
 
 ## Current Step
-Task 2 (Tail-End Shield) complete on branch `feat/tail-end-shield`.
+Task 3 (Tamper-evident Passbook) complete on branch `feat/tamper-evident-passbook`.
 
 ## What is done
-- Task 0B & Task 1 (`feat/land-map` merged into `main` and pushed to `origin/main`).
-- Task 2 (Tail-End Shield):
-  - `backend/app/engine/conveyance.py`: illustrative conveyance-loss model (`channel`: 6%/100m capped at 35%, `pipe`: 1%/100m capped at 10%).
-  - `db.py`, `seed.py`, `schemas.py`, `main.py`: `tail_end_shield` setting (default Off), pump-head demand compensation (`demand_L / delivery_factor`), and `field_litres` / `conveyance_loss_L` on plan plots.
-  - `test_conveyance.py`: unit & API tests for conveyance loss and toggle (30/30 pytest passing).
-  - Frontend (`client.ts`, `en.json`, `kn.json`, `TurnList.tsx`, `SabhaMode.tsx`, `Dashboard.tsx`): Tail-End Shield toggle, `"At field"` loss chip, and `field_litres` default in Deliver form.
+- Task 0B, Task 1 (`feat/land-map` merged to `main`), Task 2 (`feat/tail-end-shield`).
+- Task 3 (Tamper-evident Passbook):
+  - `backend/app/engine/passbook.py`: SHA-256 hash chain (`compute_delivery_hash`, `verify_hash_chain`), explicitly labelled `"Tamper-evident SHA-256 hash chain — not tamper-proof, not a blockchain."`
+  - `db.py` & `seed.py`: `prev_hash` / `entry_hash` columns on `deliveries`, seeded & legacy backfill.
+  - `main.py`: `/api/deliveries` hash-chained; `GET /api/passbook/verify` and `POST /api/passbook/tamper-demo`.
+  - `test_passbook.py`: unit & API tests (32/32 pytest passing).
+  - `Ledger.tsx`, `client.ts`, `en.json`, `kn.json`: Passbook verification card with latest hash, Verify button, and DEMO-ONLY tamper simulator.
 
 ## How to run
 - One-command demo start: `.\start-demo.ps1`
