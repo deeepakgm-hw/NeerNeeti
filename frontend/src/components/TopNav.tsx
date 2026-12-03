@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n'
 
-export type RouteKey = 'dashboard' | 'ledger' | 'field' | 'farmer' | 'share' | 'sabha'
+export type RouteKey = 'dashboard' | 'ledger' | 'field' | 'farmer' | 'share' | 'about' | 'sabha'
 
 interface TopNavProps {
   route: RouteKey
@@ -17,6 +17,7 @@ export function TopNav({ route, onNavigate, onHero = false }: TopNavProps) {
     { key: 'field', label: t.nav.field },
     { key: 'farmer', label: t.nav.farmer },
     { key: 'share', label: t.nav.share },
+    { key: 'about', label: t.nav.about },
   ]
 
   return (

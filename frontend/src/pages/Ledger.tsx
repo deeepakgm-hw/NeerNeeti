@@ -24,11 +24,14 @@ export function Ledger({ onPlanDataChanged }: LedgerProps) {
   const [savingCap, setSavingCap] = useState(false)
   const [benchmark, setBenchmark] = useState<BenchmarkResults | null>(null)
   const [runningBench, setRunningBench] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const load = (d: 7 | 14) => {
     setLoading(true)
+    setError(null)
     getLedger(d)
       .then(setData)
+      .catch((err) => setError(err instanceof Error ? err.message : t.common.error))
       .finally(() => setLoading(false))
   }
 
@@ -92,6 +95,12 @@ export function Ledger({ onPlanDataChanged }: LedgerProps) {
 
       {loading && !data && (
         <div className="py-16 text-center text-muted">{t.common.loading}</div>
+      )}
+
+      {error && (
+        <div className="mt-6 rounded-2xl border border-clayred/40 bg-clayred/10 p-4 text-sm font-semibold text-clayred">
+          {error}
+        </div>
       )}
 
       {data && (

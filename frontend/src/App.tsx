@@ -3,6 +3,7 @@ import { createPlan, type PlanResponse } from './api/client'
 import { TopNav, type RouteKey } from './components/TopNav'
 import { useI18n } from './i18n'
 import { Dashboard } from './pages/Dashboard'
+import { About } from './pages/About'
 import { FarmerView } from './pages/FarmerView'
 import { FieldUpdate } from './pages/FieldUpdate'
 import { Ledger } from './pages/Ledger'
@@ -66,6 +67,7 @@ export default function App() {
         )}
         {route === 'farmer' && <FarmerView plan={plan} />}
         {route === 'share' && <ShareCard plan={plan} />}
+        {route === 'about' && <About onResetDone={refreshPlan} />}
         {route === 'sabha' && (
           <SabhaMode
             plan={plan}

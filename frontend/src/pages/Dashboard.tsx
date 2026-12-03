@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import heroImg from '../assets/2e3b901b0c8f32292eba9e42c31f152b.jpg'
-import { replanPlan, type PlanResponse } from '../api/client'
+import { replanPlan, resetDemo, type PlanResponse } from '../api/client'
 import { NeedScoreBreakdown } from '../components/NeedScoreBreakdown'
 import { SabhaLoop } from '../components/SabhaLoop'
 import { TopNav, type RouteKey } from '../components/TopNav'
@@ -32,11 +32,26 @@ export function Dashboard({
 }: DashboardProps) {
   const { lang, t } = useI18n()
   const [replanning, setReplanning] = useState(false)
+  const [resetting, setResetting] = useState(false)
   const [replanError, setReplanError] = useState<string | null>(null)
   const [selectedPlotId, setSelectedPlotId] = useState<string>('A')
   const [scenario, setScenario] = useState<'normal' | 'shortage' | 'cut'>('normal')
 
   const error = replanError ?? loadError
+
+  const handleReset = async () => {
+    setResetting(true)
+    setReplanError(null)
+    try {
+      await resetDemo()
+      setScenario('normal')
+      onRetry()
+    } catch (err) {
+      setReplanError(err instanceof Error ? err.message : t.common.error)
+    } finally {
+      setResetting(false)
+    }
+  }
 
   const pickScenario = async (sc: 'normal' | 'shortage' | 'cut') => {
     setScenario(sc)
@@ -133,13 +148,28 @@ export function Dashboard({
 
       {/* Honesty / Sample data notice */}
       <div className="mx-auto mt-6 max-w-[1240px] px-4 sm:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-cardbg px-4 py-2.5 text-xs text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-cardbg px-4 py-2.5 text-xs text-muted">
           <span>{t.honesty.sampleBanner}</span>
-          {plan && (
-            <span className="font-semibold text-ink">
-              {t.honesty.weatherSource}: {plan.weather_source} ({plan.et0_today_mm} mm ET₀)
-            </span>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            {plan && (
+              <span className="font-semibold text-ink">
+                {t.honesty.weatherSource}: {plan.weather_source} ({plan.et0_today_mm} mm ET₀)
+                {plan.weather_source !== 'live' && (
+                  <span className="ml-1.5 rounded-pill bg-turmeric/25 px-2 py-0.5 text-[11px]">
+                    {t.honesty.weatherFallback}
+                  </span>
+                )}
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={resetting}
+              onClick={handleReset}
+              className="min-h-[44px] rounded-pill border border-line bg-white px-4 text-xs font-semibold text-forest transition hover:border-forest"
+            >
+              {resetting ? t.common.loading : t.honesty.resetDemo}
+            </button>
+          </div>
         </div>
       </div>
 
