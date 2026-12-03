@@ -136,8 +136,8 @@ def reset_database(conn: sqlite3.Connection) -> None:
         INSERT INTO settings (
             id, weight_m, weight_g, weight_c, weight_r, weight_t,
             nudge_cap, pump_rate_lpm, windows_json, stock_L, quorum,
-            borewell_lat, borewell_lng, borewell_label, tail_end_shield
-        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            borewell_lat, borewell_lng, borewell_label, tail_end_shield, lifeline_pct
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             DEFAULT_WEIGHTS["M"],
@@ -154,6 +154,7 @@ def reset_database(conn: sqlite3.Connection) -> None:
             DAVANGERE_LON,
             "Shared Borewell",
             0,
+            0.0,
         ),
     )
 
