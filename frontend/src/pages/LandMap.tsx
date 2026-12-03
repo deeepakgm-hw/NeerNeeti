@@ -499,7 +499,7 @@ export function LandMap({
               </h2>
               <ul className="mt-3 divide-y divide-line/60 text-sm">
                 {[...mapData.plots]
-                  .sort((a, b) => a.distance_m - b.distance_m)
+                  .sort((a, b) => (a.distance_m ?? 999999) - (b.distance_m ?? 999999))
                   .map((p) => (
                     <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                       <button
@@ -511,7 +511,12 @@ export function LandMap({
                         {t.map.acresUnit})
                       </button>
                       <div className="flex items-center gap-2 text-xs text-muted">
-                        <span>{p.distance_m} m</span>
+                        <span>{p.distance_m !== null ? `${p.distance_m} m` : '—'}</span>
+                        {p.unmapped && (
+                          <span className="rounded-pill border border-amber-300 bg-amber-50 px-2.5 py-0.5 font-semibold text-amber-800">
+                            {t.addFarmer.unmappedBadge}
+                          </span>
+                        )}
                         {p.far_from_borewell && (
                           <span className="rounded-pill border border-line bg-cardbg px-2.5 py-0.5 font-semibold">
                             {t.map.farChip}
