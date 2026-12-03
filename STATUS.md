@@ -1,15 +1,15 @@
 # NeerNeeti Status
 
 ## Current Step
-Task 0B complete (honest benchmark metrics, 3-policy comparison, hardcoded UI fixes, Playwright E2E passing).
+Task 1 (Land Map "Jala-Naksha") complete on branch `feat/land-map` (tagged `land-map-done`).
 
 ## What is done
-- Steps 1–10: Full NeerNeeti app, docs, and `demo-ready` / `demo-ready-b` tags.
-- Task 0B:
-  - Housekeeping: tagged `demo-ready-b`, removed accidental root `package-lock.json` and ignored it in `.gitignore`.
-  - Benchmark honesty (`benchmark.py`, `benchmark_results.json`): renamed unmet metrics to `critical_deficit_litre_days` / `total_deficit_litre_days` with explanation, added flow-based `critical_need_met_pct`, `total_need_met_pct`, and `supply_unused_L`, and added `area_proportional` water-filling baseline.
-  - UI & API fixes: `POST /api/plan` returns `quorum` and `weights`; `NeedScoreBreakdown.tsx` reads `weights` from API; `SabhaMode.tsx` derives window lanes dynamically from `plan.supply_summary.windows`; `Dashboard.tsx` uses `frontend/src/constants/scenarios.ts`; `Ledger.tsx` displays the 3-policy table and honest trade-off summary.
-  - Tests: 19/19 backend pytest tests passing, `npm run build` passing, Playwright (`@playwright/test` + Chromium) installed and `tests/demo_path.spec.ts` passing (1/1).
+- Task 0B: Honest benchmark metrics, 3-policy comparison, hardcoded UI fixes, Playwright E2E.
+- Task 1 (Stages M1–M4):
+  - M1 Backend: `geo.py`, `test_geo.py`, idempotent `db.py` migration, `seed.py` Davangere farmland polygons, `GET /api/map`, `PUT /api/borewell`, `POST /api/plots/{id}/polygon`, `POST /api/plots`, `test_map_api.py` (28/28 pytest passing).
+  - M2 Static Map: `LeafletMap.tsx` (OSM tiles + 3-error/offline CSS grid fallback, SVG borewell, tier polygons + stroke patterns, channel lines), `PlotDetailPanel.tsx`, `/map` route & `TopNav` tab.
+  - M3 Flow & Time Slider: animated channel dashes (`prefers-reduced-motion` aware), `06:00–20:00` 5-min slider with Play/Pause (`1 hr / 3s`), `Plan time` panel, shared `ScenarioToggle` + receipts.
+  - M4 Tools & Polish: `"Set borewell here"` + `"Reset village location"`, `"Draw field"` bonus tool (`@turf/area`), legend, accessible `"Plots near the borewell"` list, `land_map.spec.ts` + `demo_path.spec.ts` (2/2 Playwright passing), `README.md`, `PRE_DEMO_CHECKLIST.md`.
 
 ## How to run
 - One-command demo start: `.\start-demo.ps1`
