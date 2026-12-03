@@ -1,4 +1,4 @@
-"""30-day seeded simulation comparing Fixed Rotation vs NeerNeeti across 3 scenarios.
+"""30-day seeded simulation comparing Fixed Rotation, Area Proportional, and NeerNeeti.
 
 Results are from a simulation, not a field trial.
 """
@@ -10,7 +10,7 @@ import random
 from typing import Any
 
 from .allocator import allocate_water
-from .crops import DEFAULT_POWER_WINDOWS, DEFAULT_PUMP_RATE_LPM, DEFAULT_STOCK_L, compute_raw_mm
+from .crops import DEFAULT_POWER_WINDOWS, DEFAULT_PUMP_RATE_LPM, DEFAULT_STOCK_L
 from .ledger import (
     DeliveryRecord,
     compute_debts_and_nudges,
@@ -22,6 +22,11 @@ from .needscore import compute_needscore
 from .scheduler import compute_supply_cap_L
 from .seed_village import SEED_PLOTS
 from .waterbalance import is_stressed, litres_to_net_mm, plot_demand_litres, step_depletion_mm
+
+DEFICIT_EXPLANATION = (
+    "Sum over days of each plot's standing deficit. "
+    "A deficit that lasts several days is counted each day."
+)
 
 
 @dataclass
@@ -41,7 +46,6 @@ def _generate_weather(days: int, seed: int) -> list[tuple[float, float]]:
     weather: list[tuple[float, float]] = []
     for _ in range(days):
         et0 = round(rng.uniform(4.0, 6.0), 2)
-        # ~20% chance of a rain day (6-22 mm)
         rain = round(rng.uniform(6.0, 22.0), 1) if rng.random() < 0.20 else 0.0
         weather.append((et0, rain))
     return weather
@@ -70,12 +74,43 @@ def _scenario_supply(scenario: str, day_idx: int) -> float:
             DEFAULT_POWER_WINDOWS, DEFAULT_PUMP_RATE_LPM, DEFAULT_STOCK_L * 0.70
         )
     if scenario == "power_cut":
-        # Every 2nd day has a 2-hour morning power cut (08:00-10:00 lost)
         if day_idx % 2 == 1:
             cut_windows = ((360, 480), (1080, 1200))
             return compute_supply_cap_L(cut_windows, DEFAULT_PUMP_RATE_LPM, DEFAULT_STOCK_L)
         return compute_supply_cap_L(DEFAULT_POWER_WINDOWS, DEFAULT_PUMP_RATE_LPM, DEFAULT_STOCK_L)
     raise ValueError(f"Unknown scenario: {scenario}")
+
+
+def allocate_area_proportional(
+    plots: list[_SimPlotState],
+    demands: dict[str, float],
+    supply_L: float,
+) -> dict[str, float]:
+    """Split supply by plot area, cap at demand, and water-fill any leftover."""
+    applied: dict[str, float] = {p.id: 0.0 for p in plots}
+    rem = max(0.0, float(supply_L))
+    active = [p for p in plots if demands[p.id] > 1e-6]
+
+    while rem > 1e-6 and active:
+        total_area = sum(p.area_acre for p in active)
+        if total_area <= 0.0:
+            break
+        used = 0.0
+        next_active: list[_SimPlotState] = []
+        for p in active:
+            share = rem * (p.area_acre / total_area)
+            cap = max(0.0, demands[p.id] - applied[p.id])
+            give = min(share, cap)
+            applied[p.id] += give
+            used += give
+            if demands[p.id] - applied[p.id] > 1e-6:
+                next_active.append(p)
+        rem -= used
+        if used <= 1e-9:
+            break
+        active = next_active
+
+    return applied
 
 
 def _simulate_policy(
@@ -87,7 +122,13 @@ def _simulate_policy(
     plot_ids = [p.id for p in plots]
     history: list[DeliveryRecord] = []
 
-    critical_unmet_L = 0.0
+    critical_deficit_litre_days = 0.0
+    total_deficit_litre_days = 0.0
+    critical_demand_sum = 0.0
+    critical_useful_sum = 0.0
+    total_demand_sum = 0.0
+    total_useful_sum = 0.0
+    supply_unused_L = 0.0
     stress_plot_days = 0
     water_beyond_need_L = 0.0
 
@@ -115,6 +156,8 @@ def _simulate_policy(
         if policy == "fixed_rotation":
             chosen = plots[day_idx % len(plots)]
             applied = {p.id: (supply_L if p.id == chosen.id else 0.0) for p in plots}
+        elif policy == "area_proportional":
+            applied = allocate_area_proportional(plots, demands, supply_L)
         elif policy == "neerneeti":
             recent = history[-14 * len(plots) :]
             ratios = compute_received_ratios(plot_ids, recent)
@@ -126,6 +169,9 @@ def _simulate_policy(
         else:
             raise ValueError(f"Unknown policy: {policy}")
 
+        total_applied_today = sum(applied.values())
+        supply_unused_L += max(0.0, supply_L - total_applied_today)
+
         for p in plots:
             app_l = applied[p.id]
             dem_l = demands[p.id]
@@ -133,8 +179,15 @@ def _simulate_policy(
             water_beyond_need_L += beyond
             useful_l = min(app_l, dem_l)
 
+            deficit = max(0.0, dem_l - useful_l)
+            total_deficit_litre_days += deficit
+            total_demand_sum += dem_l
+            total_useful_sum += useful_l
+
             if tiers[p.id] == "Critical":
-                critical_unmet_L += max(0.0, dem_l - useful_l)
+                critical_deficit_litre_days += deficit
+                critical_demand_sum += dem_l
+                critical_useful_sum += useful_l
 
             history.append(
                 DeliveryRecord(
@@ -164,10 +217,22 @@ def _simulate_policy(
     fairness_gap = compute_fairness_gap(final_ratios)
 
     return {
-        "critical_unmet_L": round(critical_unmet_L, 1),
+        "critical_deficit_litre_days": round(critical_deficit_litre_days, 1),
+        "total_deficit_litre_days": round(total_deficit_litre_days, 1),
+        "critical_need_met_pct": (
+            round(100.0 * critical_useful_sum / critical_demand_sum, 1)
+            if critical_demand_sum > 0
+            else 100.0
+        ),
+        "total_need_met_pct": (
+            round(100.0 * total_useful_sum / total_demand_sum, 1)
+            if total_demand_sum > 0
+            else 100.0
+        ),
         "fairness_gap": round(fairness_gap, 3),
         "stress_plot_days": int(stress_plot_days),
         "water_beyond_need_L": round(water_beyond_need_L, 1),
+        "supply_unused_L": round(supply_unused_L, 1),
     }
 
 
@@ -182,6 +247,7 @@ def run_benchmark(
 
     results: dict[str, Any] = {
         "label": "Simulation, not a field result",
+        "deficit_explanation": DEFICIT_EXPLANATION,
         "days": days,
         "seed": seed,
         "scenarios": {},
@@ -189,8 +255,9 @@ def run_benchmark(
 
     for sc in scenarios:
         results["scenarios"][sc] = {
-            "fixed_rotation": _simulate_policy("fixed_rotation", sc, weather),
             "neerneeti": _simulate_policy("neerneeti", sc, weather),
+            "area_proportional": _simulate_policy("area_proportional", sc, weather),
+            "fixed_rotation": _simulate_policy("fixed_rotation", sc, weather),
         }
 
     if output_path is not None:
