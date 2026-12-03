@@ -25,6 +25,7 @@ class CropSpec:
     root_m: float
     sensitivity: dict[str, float]
     percolation_mm: float
+    is_perennial: bool = False
 
 
 @dataclass(frozen=True)
@@ -95,6 +96,7 @@ CROPS: dict[str, CropSpec] = {
         root_m=0.90,
         sensitivity={"initial": 0.70, "development": 0.70, "mid": 0.80, "late": 0.80},
         percolation_mm=0.0,
+        is_perennial=True,
     ),
 }
 
