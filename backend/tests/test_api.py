@@ -23,6 +23,8 @@ def test_generate_and_get_plan(client: TestClient) -> None:
     data = resp.json()
     assert data["status"] == "draft"
     assert data["weather_source"] in ("live", "cache", "sample")
+    assert data["quorum"] == 4
+    assert set(data["weights"].keys()) == {"M", "G", "C", "R", "T"}
     assert len(data["plots"]) == 6
     assert data["supply_summary"]["supply_L"] > 0
 
