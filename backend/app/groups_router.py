@@ -2006,3 +2006,173 @@ def get_my_farm_report(user: dict[str, Any] = Depends(_require_auth_user)):
         }
     finally:
         conn.close()
+
+
+class VasudhaSyncRecordItem(BaseModel):
+    record_id: str
+    status: str = ""
+    owner_name: str = ""
+    survey_number: str = ""
+    area_acres: float = 1.0
+    crop_key: str = "ragi"
+    soil_key: str = "red_loam"
+    geometry: dict[str, Any] | None = None
+
+
+class VasudhaSyncRequest(BaseModel):
+    group_id: str | None = None
+    records: list[VasudhaSyncRecordItem] = Field(default_factory=list)
+
+
+@router.post("/api/groups/sync-vasudha-records")
+def sync_vasudha_verified_records(
+    req: VasudhaSyncRequest,
+    user: dict[str, Any] = Depends(_require_auth_user),
+):
+    """Idempotently sync admin-verified VasudhaMithra land records (with GIS geometry) into NeerNeeti."""
+    verified_items = [r for r in req.records if str(r.status).lower() in {"validated", "verified", "approved"}]
+    if not verified_items:
+        return {"synced_count": 0, "group_id": req.group_id}
+
+    conn = get_connection()
+    try:
+        now = _now_iso()
+        synced_ids: list[str] = []
+        first_lat: float | None = None
+        first_lng: float | None = None
+
+        for item in verified_items:
+            parcel_id = f"VM_{hashlib.sha256(item.record_id.encode('utf-8')).hexdigest()[:10].upper()}"
+            geom_json = None
+            c_lat = None
+            c_lng = None
+            geom_source = "unmapped"
+            if item.geometry and isinstance(item.geometry, dict) and item.geometry.get("coordinates"):
+                raw_ring = item.geometry["coordinates"][0]
+                ok, _, closed_ring = validate_polygon(raw_ring)
+                if ok:
+                    geom_json = json.dumps({"type": "Polygon", "coordinates": [closed_ring]})
+                    c_lng, c_lat = centroid_lnglat(closed_ring)
+                    geom_source = "vasudhamithra_verified"
+                    if first_lat is None:
+                        first_lat, first_lng = c_lat, c_lng
+
+            crop_k = item.crop_key if item.crop_key in CROPS else "ragi"
+            soil_k = item.soil_key if item.soil_key in SOILS else "red_loam"
+            area_val = max(0.1, min(100.0, float(item.area_acres or 1.0)))
+            dr_mm = round(compute_raw_mm(crop_k, soil_k) * 0.5, 2)
+            label = (
+                f"{item.owner_name.strip()} · Sy. {item.survey_number.strip()}"
+                if item.owner_name.strip() and item.survey_number.strip()
+                else (item.owner_name.strip() or f"Sy. {item.survey_number.strip() or item.record_id[:8]}")
+            )
+
+            existing = conn.execute("SELECT id FROM plots WHERE id = ?", (parcel_id,)).fetchone()
+            if existing:
+                conn.execute(
+                    """
+                    UPDATE plots
+                    SET farmer = ?, area_acre = ?, geometry = COALESCE(?, geometry),
+                        centroid_lat = COALESCE(?, centroid_lat), centroid_lng = COALESCE(?, centroid_lng),
+                        geometry_source = CASE WHEN ? IS NOT NULL THEN ? ELSE geometry_source END,
+                        distance_source = CASE WHEN ? IS NOT NULL THEN 'geometry' ELSE distance_source END,
+                        updated_at = ?
+                    WHERE id = ?
+                    """,
+                    (label, area_val, geom_json, c_lat, c_lng, geom_json, geom_source, geom_json, now, parcel_id),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO plots (
+                        id, farmer, crop_key, area_acre, soil_key, stage, dr_mm,
+                        days_since_last_irrigation, input_source, reading_age_hours,
+                        updated_at, geometry, centroid_lat, centroid_lng, distance_m,
+                        conveyance_type, geometry_source, farmer_id, status, distance_source
+                    )
+                    VALUES (?, ?, ?, ?, ?, 'development', ?, 2, 'default', 48, ?, ?, ?, ?, NULL, 'channel', ?, ?, 'active', ?)
+                    """,
+                    (
+                        parcel_id,
+                        label,
+                        crop_k,
+                        area_val,
+                        soil_k,
+                        dr_mm,
+                        now,
+                        geom_json,
+                        c_lat,
+                        c_lng,
+                        geom_source,
+                        user["farmer_id"],
+                        "geometry" if geom_json else "unmapped",
+                    ),
+                )
+            synced_ids.append(parcel_id)
+
+        # Ensure user has an active borewell group (reuse requested group_id or first active group, or create one)
+        target_gid = req.group_id
+        if target_gid:
+            mem = conn.execute(
+                "SELECT 1 FROM borewell_memberships WHERE group_id = ? AND farmer_id = ? AND status = 'active'",
+                (target_gid, user["farmer_id"]),
+            ).fetchone()
+            if not mem:
+                target_gid = None
+
+        if not target_gid:
+            first_mem = conn.execute(
+                "SELECT group_id FROM borewell_memberships WHERE farmer_id = ? AND status = 'active' ORDER BY joined_at ASC LIMIT 1",
+                (user["farmer_id"],),
+            ).fetchone()
+            target_gid = first_mem["group_id"] if first_mem else None
+
+        if not target_gid:
+            source_id = f"src_{uuid.uuid4().hex[:10]}"
+            target_gid = f"grp_{uuid.uuid4().hex[:10]}"
+            conn.execute(
+                """
+                INSERT INTO borewell_sources (id, name, lat, lng, capacity_lpm, stock_L, windows_json, is_capacity_known, created_by_farmer_id, created_at)
+                VALUES (?, 'Shared Borewell 01', ?, ?, 300.0, 108000.0, '[[360,600],[1080,1200]]', 1, ?, ?)
+                """,
+                (source_id, first_lat, first_lng, user["farmer_id"], now),
+            )
+            conn.execute(
+                """
+                INSERT INTO borewell_groups (id, name, description, location_label, source_id, coordinator_farmer_id, status, rules_json, max_members, created_at)
+                VALUES (?, 'Verified Land Borewell Group', 'Auto-linked from verified Vasudha Mithra land records', 'Karnataka', ?, ?, 'accepting', '{"tail_end_shield": true, "lifeline_pct": 0.0}', 50, ?)
+                """,
+                (target_gid, source_id, user["farmer_id"], now),
+            )
+            conn.execute(
+                """
+                INSERT INTO borewell_memberships (id, group_id, farmer_id, role, status, joined_at)
+                VALUES (?, ?, ?, 'coordinator', 'active', ?)
+                """,
+                (f"mem_{uuid.uuid4().hex[:10]}", target_gid, user["farmer_id"], now),
+            )
+        elif first_lat is not None and first_lng is not None:
+            # Update source coordinates if currently unset so Jala-Naksha map centers cleanly
+            conn.execute(
+                """
+                UPDATE borewell_sources
+                SET lat = COALESCE(lat, ?), lng = COALESCE(lng, ?)
+                WHERE id = (SELECT source_id FROM borewell_groups WHERE id = ?)
+                """,
+                (first_lat, first_lng, target_gid),
+            )
+
+        for pid in synced_ids:
+            conn.execute(
+                """
+                INSERT INTO group_parcel_associations (id, group_id, farmer_id, parcel_id, status, associated_at)
+                VALUES (?, ?, ?, ?, 'active', ?)
+                ON CONFLICT(group_id, parcel_id) DO UPDATE SET status = 'active'
+                """,
+                (f"gpa_{uuid.uuid4().hex[:10]}", target_gid, user["farmer_id"], pid, now),
+            )
+
+        conn.commit()
+        return {"synced_count": len(synced_ids), "parcel_ids": synced_ids, "group_id": target_gid}
+    finally:
+        conn.close()
