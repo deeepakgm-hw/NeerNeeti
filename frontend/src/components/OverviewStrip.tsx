@@ -31,7 +31,7 @@ export function OverviewStrip({ plan, onNavigate }: OverviewStripProps) {
       kn: t.vm.modules.bhoomi.kn,
       title: t.vm.modules.bhoomi.title,
       desc: t.vm.modules.bhoomi.desc,
-      metric: `${totalAcres} acres · Pending OCR: 0 (offline)`,
+      metric: `${totalAcres} acres · Bhoomi OCR & GIS`,
     },
     {
       key: 'soil',
@@ -87,7 +87,7 @@ export function OverviewStrip({ plan, onNavigate }: OverviewStripProps) {
           </h2>
         </div>
         <div className="text-xs text-muted">
-          Pending SIH doc verification: 0 · Weather: {plan?.weather_source ?? 'offline_sample'}
+          Weather: {plan?.weather_source ?? 'offline_sample'}
         </div>
       </div>
 
