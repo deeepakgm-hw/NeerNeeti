@@ -1661,3 +1661,348 @@ def submit_group_soil_observation(
         return _build_group_detail(conn, group_id, user["farmer_id"])
     finally:
         conn.close()
+
+
+# ---------------------------------------------------------------------------
+# 7. Real Parcel Geometry, Soil Profiles, Deliveries, Activity & Sahay Reports
+# ---------------------------------------------------------------------------
+
+
+class ParcelGeometryUpdateRequest(BaseModel):
+    geometry: dict[str, Any]
+
+
+class SoilProfileCreateRequest(BaseModel):
+    parcel_id: str = Field(..., min_length=1)
+    soil_type: str = Field(..., min_length=1, max_length=64)
+    soil_texture: str = ""
+    test_date: str = ""
+    ph: float | None = Field(default=None, ge=0.0, le=14.0)
+    ec: float | None = Field(default=None, ge=0.0)
+    organic_carbon: float | None = Field(default=None, ge=0.0, le=100.0)
+    nitrogen: float | None = Field(default=None, ge=0.0)
+    phosphorus: float | None = Field(default=None, ge=0.0)
+    potassium: float | None = Field(default=None, ge=0.0)
+    notes: str = ""
+
+
+class DeliveryRecordUpdateRequest(BaseModel):
+    delivery_type: str = Field(..., pattern="^(reported|measured)$")
+    litres: float = Field(..., ge=0.0, le=5000000.0)
+    note: str = ""
+
+
+@router.patch("/api/groups/my-parcels/{parcel_id}/geometry")
+def update_my_parcel_geometry(
+    parcel_id: str,
+    req: ParcelGeometryUpdateRequest,
+    background_tasks: BackgroundTasks,
+    user: dict[str, Any] = Depends(_require_auth_user),
+):
+    """Save GeoJSON polygon geometry for a farmer's own parcel and broadcast to linked groups."""
+    raw_ring = (req.geometry.get("coordinates") or [[]])[0]
+    ok, err, closed_ring = validate_polygon(raw_ring)
+    if not ok:
+        raise HTTPException(status_code=400, detail=f"Invalid GeoJSON polygon: {err}")
+
+    clean_geom = {"type": "Polygon", "coordinates": [closed_ring]}
+    c_lng, c_lat = centroid_lnglat(closed_ring)
+    now = _now_iso()
+
+    conn = get_connection()
+    try:
+        owned = conn.execute(
+            "SELECT id, farmer FROM plots WHERE id = ? AND farmer_id = ? AND status = 'active'",
+            (parcel_id, user["farmer_id"]),
+        ).fetchone()
+        if not owned:
+            raise HTTPException(status_code=403, detail="You can only update geometry for your own parcel.")
+
+        conn.execute(
+            """
+            UPDATE plots
+            SET geometry = ?, centroid_lat = ?, centroid_lng = ?, geometry_source = 'user',
+                distance_source = 'geometry', updated_at = ?
+            WHERE id = ?
+            """,
+            (json.dumps(clean_geom), c_lat, c_lng, now, parcel_id),
+        )
+        conn.commit()
+
+        groups = conn.execute(
+            "SELECT group_id FROM group_parcel_associations WHERE parcel_id = ? AND status = 'active'",
+            (parcel_id,),
+        ).fetchall()
+        for g in groups:
+            ws_evt, _ = _record_group_event(
+                conn,
+                g["group_id"],
+                user["farmer_id"],
+                "parcel_updated",
+                f"{user['name']} mapped parcel geometry for {owned['farmer']}",
+                {"parcel_id": parcel_id},
+            )
+            _schedule_group_broadcast(background_tasks, g["group_id"], ws_evt)
+
+        return {"id": parcel_id, "has_geometry": True, "centroid": {"lat": c_lat, "lng": c_lng}}
+    finally:
+        conn.close()
+
+
+@router.get("/api/groups/{group_id}/soil-profiles")
+def list_group_soil_profiles(
+    group_id: str, user: dict[str, Any] = Depends(_require_auth_user)
+):
+    """List persisted soil profiles and soil observations for active parcels in this group."""
+    conn = get_connection()
+    try:
+        _require_member(conn, group_id, user["farmer_id"])
+        profiles = conn.execute(
+            """
+            SELECT sp.*, p.farmer AS parcel_name, f.name AS farmer_name
+            FROM soil_profiles sp
+            JOIN group_parcel_associations gpa ON gpa.parcel_id = sp.parcel_id AND gpa.group_id = ? AND gpa.status = 'active'
+            JOIN plots p ON p.id = sp.parcel_id
+            JOIN farmers f ON f.id = sp.farmer_id
+            ORDER BY sp.updated_at DESC
+            """,
+            (group_id,),
+        ).fetchall()
+        observations = conn.execute(
+            """
+            SELECT su.*, p.farmer AS parcel_name, p.farmer_id
+            FROM soil_updates su
+            JOIN group_parcel_associations gpa ON gpa.parcel_id = su.plot_id AND gpa.group_id = ? AND gpa.status = 'active'
+            JOIN plots p ON p.id = su.plot_id
+            ORDER BY su.created_at DESC
+            LIMIT 50
+            """,
+            (group_id,),
+        ).fetchall()
+        return {
+            "soil_profiles": [dict(r) for r in profiles],
+            "observations": [dict(r) for r in observations],
+        }
+    finally:
+        conn.close()
+
+
+@router.post("/api/groups/{group_id}/soil-profiles", status_code=201)
+def create_group_soil_profile(
+    group_id: str,
+    req: SoilProfileCreateRequest,
+    background_tasks: BackgroundTasks,
+    user: dict[str, Any] = Depends(_require_auth_user),
+):
+    """Save a farmer-entered soil test/profile for their own parcel in the group."""
+    conn = get_connection()
+    try:
+        _require_member(conn, group_id, user["farmer_id"])
+        assoc = conn.execute(
+            """
+            SELECT p.id, p.farmer FROM group_parcel_associations gpa
+            JOIN plots p ON p.id = gpa.parcel_id
+            WHERE gpa.group_id = ? AND gpa.parcel_id = ? AND gpa.farmer_id = ? AND gpa.status = 'active'
+            """,
+            (group_id, req.parcel_id, user["farmer_id"]),
+        ).fetchone()
+        if not assoc:
+            raise HTTPException(status_code=403, detail="You can only add soil profiles for your own group parcel.")
+
+        sp_id = f"soil_{uuid.uuid4().hex[:10]}"
+        now = _now_iso()
+        conn.execute(
+            """
+            INSERT INTO soil_profiles (
+                id, parcel_id, farmer_id, soil_type, soil_texture, test_date,
+                ph, ec, organic_carbon, nitrogen, phosphorus, potassium, notes, source, created_at, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'farmer_entry', ?, ?)
+            """,
+            (
+                sp_id,
+                req.parcel_id,
+                user["farmer_id"],
+                req.soil_type.strip(),
+                req.soil_texture.strip(),
+                req.test_date.strip(),
+                req.ph,
+                req.ec,
+                req.organic_carbon,
+                req.nitrogen,
+                req.phosphorus,
+                req.potassium,
+                req.notes.strip(),
+                now,
+                now,
+            ),
+        )
+        ws_evt, _ = _record_group_event(
+            conn,
+            group_id,
+            user["farmer_id"],
+            "soil_profile_saved",
+            f"{user['name']} recorded soil test profile for {assoc['farmer']}",
+            {"parcel_id": req.parcel_id, "soil_profile_id": sp_id},
+        )
+        _schedule_group_broadcast(background_tasks, group_id, ws_evt)
+        return {"id": sp_id, "parcel_id": req.parcel_id, "created_at": now}
+    finally:
+        conn.close()
+
+
+@router.post("/api/groups/{group_id}/receipts/{receipt_id}/delivery")
+def record_actual_delivery(
+    group_id: str,
+    receipt_id: str,
+    req: DeliveryRecordUpdateRequest,
+    background_tasks: BackgroundTasks,
+    user: dict[str, Any] = Depends(_require_auth_user),
+):
+    """Record reported or measured water delivery without overwriting recommended/allocated litres."""
+    conn = get_connection()
+    try:
+        mem = _require_member(conn, group_id, user["farmer_id"])
+        rec = conn.execute(
+            "SELECT * FROM allocation_receipts WHERE id = ? AND group_id = ?",
+            (receipt_id, group_id),
+        ).fetchone()
+        if not rec:
+            raise HTTPException(status_code=404, detail="Allocation receipt not found.")
+        if mem["role"] != "coordinator" and rec["farmer_id"] != user["farmer_id"]:
+            raise HTTPException(status_code=403, detail="Only the coordinator or parcel owner can record delivery.")
+
+        now = _now_iso()
+        if req.delivery_type == "measured":
+            conn.execute(
+                """
+                UPDATE allocation_receipts
+                SET measured_delivered_L = ?, delivery_note = ?, delivery_recorded_by = ?, delivery_recorded_at = ?
+                WHERE id = ?
+                """,
+                (req.litres, req.note.strip(), user["farmer_id"], now, receipt_id),
+            )
+        else:
+            conn.execute(
+                """
+                UPDATE allocation_receipts
+                SET reported_delivered_L = ?, delivery_note = ?, delivery_recorded_by = ?, delivery_recorded_at = ?
+                WHERE id = ?
+                """,
+                (req.litres, req.note.strip(), user["farmer_id"], now, receipt_id),
+            )
+
+        ws_evt, _ = _record_group_event(
+            conn,
+            group_id,
+            user["farmer_id"],
+            "delivery_recorded",
+            f"{user['name']} recorded {req.delivery_type} delivery ({round(req.litres)} L)",
+            {"receipt_id": receipt_id, "delivery_type": req.delivery_type, "litres": req.litres},
+        )
+        _schedule_group_broadcast(background_tasks, group_id, ws_evt)
+        return _build_group_detail(conn, group_id, user["farmer_id"])
+    finally:
+        conn.close()
+
+
+@router.get("/api/groups/{group_id}/events")
+def list_group_events_paginated(
+    group_id: str,
+    limit: int = 20,
+    offset: int = 0,
+    user: dict[str, Any] = Depends(_require_auth_user),
+):
+    """Return paginated real audit events for the borewell group."""
+    conn = get_connection()
+    try:
+        _require_member(conn, group_id, user["farmer_id"])
+        safe_limit = max(1, min(100, limit))
+        safe_offset = max(0, offset)
+        total = conn.execute(
+            "SELECT COUNT(*) AS c FROM group_events WHERE group_id = ?", (group_id,)
+        ).fetchone()["c"]
+        rows = conn.execute(
+            """
+            SELECT ge.*, f.name AS actor_name
+            FROM group_events ge
+            LEFT JOIN farmers f ON f.id = ge.actor_farmer_id
+            WHERE ge.group_id = ?
+            ORDER BY ge.created_at DESC
+            LIMIT ? OFFSET ?
+            """,
+            (group_id, safe_limit, safe_offset),
+        ).fetchall()
+        return {"total": total, "limit": safe_limit, "offset": safe_offset, "events": [dict(r) for r in rows]}
+    finally:
+        conn.close()
+
+
+@router.get("/api/groups/my/notifications")
+def get_my_notifications(user: dict[str, Any] = Depends(_require_auth_user)):
+    """Return real notifications derived from the user's borewell group events and pending coordinator requests."""
+    conn = get_connection()
+    try:
+        rows = conn.execute(
+            """
+            SELECT ge.*, g.name AS group_name
+            FROM group_events ge
+            JOIN borewell_memberships bm ON bm.group_id = ge.group_id AND bm.farmer_id = ? AND bm.status = 'active'
+            JOIN borewell_groups g ON g.id = ge.group_id
+            ORDER BY ge.created_at DESC
+            LIMIT 30
+            """,
+            (user["farmer_id"],),
+        ).fetchall()
+        return {"notifications": [dict(r) for r in rows]}
+    finally:
+        conn.close()
+
+
+@router.get("/api/groups/my/report")
+def get_my_farm_report(user: dict[str, Any] = Depends(_require_auth_user)):
+    """Generate a factual farm, parcel, soil, and water allocation report from persisted DB records."""
+    conn = get_connection()
+    try:
+        parcels = conn.execute(
+            "SELECT id, farmer, crop_key, area_acre, soil_key, stage, dr_mm, geometry, updated_at FROM plots WHERE farmer_id = ? AND status = 'active'",
+            (user["farmer_id"],),
+        ).fetchall()
+        soil_profiles = conn.execute(
+            "SELECT * FROM soil_profiles WHERE farmer_id = ? ORDER BY updated_at DESC",
+            (user["farmer_id"],),
+        ).fetchall()
+        receipts = conn.execute(
+            """
+            SELECT ar.*, g.name AS group_name
+            FROM allocation_receipts ar
+            JOIN borewell_groups g ON g.id = ar.group_id
+            WHERE ar.farmer_id = ?
+            ORDER BY ar.created_at DESC
+            LIMIT 50
+            """,
+            (user["farmer_id"],),
+        ).fetchall()
+        return {
+            "generated_at": _now_iso(),
+            "farmer_id": user["farmer_id"],
+            "farmer_name": user["name"],
+            "parcels": [
+                {
+                    "id": p["id"],
+                    "name": p["farmer"],
+                    "crop_key": p["crop_key"],
+                    "area_acre": p["area_acre"],
+                    "soil_key": p["soil_key"],
+                    "stage": p["stage"],
+                    "dr_mm": p["dr_mm"],
+                    "has_geometry": bool(p["geometry"]),
+                    "updated_at": p["updated_at"],
+                }
+                for p in parcels
+            ],
+            "soil_profiles": [dict(s) for s in soil_profiles],
+            "allocation_receipts": [dict(r) for r in receipts],
+        }
+    finally:
+        conn.close()
