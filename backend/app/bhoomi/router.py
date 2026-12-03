@@ -6,11 +6,15 @@ import sqlite3
 from typing import Any, Literal
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 
+from app.auth import hash_pin
 from app.db import get_connection, init_db
+from app.engine.crops import CROPS, SOILS, STAGES, compute_raw_mm
+from app.engine.geo import centroid_lnglat, haversine_m, validate_polygon
 from app.seed import seed_if_empty
+from app.ws import build_event, next_event_version, ws_manager
 
 from .engine import (
     compute_audit_hash,
@@ -20,6 +24,7 @@ from .engine import (
     run_document_ocr,
     verify_record_token,
 )
+from .field_extractor import parse_area_to_acres
 
 router = APIRouter(prefix="/api/bhoomi", tags=["bhoomi"])
 
@@ -223,4 +228,167 @@ def verify_qr_token(
         "token_valid": token_ok,
         "audit_chain_valid": chain_ok,
         "fields": json.loads(row["fields_json"]),
+    }
+
+
+@router.get("/stats")
+def bhoomi_stats(conn: sqlite3.Connection = Depends(get_db)) -> dict[str, Any]:
+    rows = conn.execute("SELECT status, ocr_confidence, fields_json FROM land_records").fetchall()
+    total = len(rows)
+    verified = sum(1 for r in rows if r["status"] == "VERIFIED")
+    pending = sum(1 for r in rows if r["status"] == "PENDING_REVIEW")
+    rejected = sum(1 for r in rows if r["status"] == "REJECTED")
+    confs = [float(r["ocr_confidence"]) for r in rows if float(r["ocr_confidence"] or 0) > 0]
+    avg_acc = round(sum(confs) / len(confs), 3) if confs else 0.0
+    by_district: dict[str, int] = {}
+    for r in rows:
+        dist = (json.loads(r["fields_json"]) or {}).get("district")
+        if dist:
+            by_district[str(dist)] = by_district.get(str(dist), 0) + 1
+    return {
+        "total_processed": total,
+        "verified_count": verified,
+        "pending_review_count": pending,
+        "rejected_count": rejected,
+        "avg_extraction_accuracy": avg_acc,
+        "by_district": by_district,
+    }
+
+
+@router.get("/audit-trail")
+def bhoomi_audit_trail(
+    limit: int = Query(default=20, ge=1, le=100),
+    conn: sqlite3.Connection = Depends(get_db),
+) -> dict[str, Any]:
+    rows = conn.execute(
+        "SELECT id, record_id, action, payload_json, entry_hash, created_at FROM land_audit_logs ORDER BY id DESC LIMIT ?",
+        (limit,),
+    ).fetchall()
+    return {
+        "total": len(rows),
+        "audit_logs": [dict(r) for r in rows],
+    }
+
+
+class OnboardWaterBody(BaseModel):
+    crop_key: str = "ragi"
+    soil_key: str = "red_loam"
+    stage: str = "development"
+    conveyance_type: Literal["channel", "pipe"] = "channel"
+    area_acre: float | None = None
+    geometry: dict[str, Any] | None = None
+
+
+@router.post("/records/{record_id}/onboard")
+def onboard_record_to_water(
+    record_id: str,
+    body: OnboardWaterBody,
+    background_tasks: BackgroundTasks,
+    conn: sqlite3.Connection = Depends(get_db),
+) -> dict[str, Any]:
+    """Onboard a verified & mapped land record into NeerNeeti water allocation."""
+    row = conn.execute("SELECT * FROM land_records WHERE id = ?", (record_id,)).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Land record not found")
+    if row["plot_id"]:
+        return {"status": "already_onboarded", "plot_id": row["plot_id"], "farmer_id": row["farmer_id"]}
+    if body.crop_key not in CROPS:
+        raise HTTPException(status_code=422, detail=f"Unknown crop_key: {body.crop_key}")
+    if body.soil_key not in SOILS:
+        raise HTTPException(status_code=422, detail=f"Unknown soil_key: {body.soil_key}")
+    if body.stage not in STAGES:
+        raise HTTPException(status_code=422, detail=f"Unknown stage: {body.stage}")
+
+    fields = json.loads(row["fields_json"])
+    gis = json.loads(row["gis_json"]) if row["gis_json"] else None
+    farmer_name = (fields.get("owner_name") or f"Landholder {record_id}").strip()[:60]
+    parsed_raw = parse_area_to_acres(fields.get("plot_area") or "") if fields.get("plot_area") else None
+    parsed_area = parsed_raw[0] if isinstance(parsed_raw, tuple) else parsed_raw
+    acres = float(body.area_acre or parsed_area or (gis.get("area_gis") if gis else None) or 1.0)
+    acres = max(0.1, min(20.0, round(acres, 3)))
+
+    geom_to_use = body.geometry or (gis.get("geometry") if gis else None)
+    geom_json: str | None = None
+    c_lat: float | None = None
+    c_lng: float | None = None
+    dist_m: float | None = None
+    geom_source = "unmapped"
+    dist_source = "estimated"
+
+    if geom_to_use and isinstance(geom_to_use, dict) and geom_to_use.get("coordinates"):
+        ring = geom_to_use["coordinates"][0]
+        ok, err, closed_ring = validate_polygon(ring)
+        if ok:
+            c_lng, c_lat = centroid_lnglat(closed_ring)
+            s_row = conn.execute("SELECT borewell_lat, borewell_lng FROM settings WHERE id = 1").fetchone()
+            dist_m = round(haversine_m(float(s_row["borewell_lat"]), float(s_row["borewell_lng"]), c_lat, c_lng), 1)
+            geom_json = json.dumps({"type": "Polygon", "coordinates": [closed_ring]})
+            geom_source = "user"
+            dist_source = "geometry"
+
+    existing_ids = {r["id"] for r in conn.execute("SELECT id FROM plots").fetchall()}
+    new_id = next((ch for ch in "GHIJKLMNOPQRSTUVWXYZ" if ch not in existing_ids), f"P{len(existing_ids) + 1}")
+    farmer_id = f"F-{new_id}"
+    dr_mm = 0.5 * compute_raw_mm(body.crop_key, body.soil_key)
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    conn.execute(
+        """
+        INSERT INTO farmers (id, name, phone, pin_hash, role, status, notes, created_at)
+        VALUES (?, ?, '', ?, 'farmer', 'active', ?, ?)
+        """,
+        (farmer_id, farmer_name, hash_pin("1234"), f"Onboarded from Bhoomi {record_id}", now_iso),
+    )
+    conn.execute(
+        """
+        INSERT INTO plots (
+            id, farmer, crop_key, area_acre, soil_key, stage,
+            dr_mm, days_since_last_irrigation, input_source, reading_age_hours, updated_at,
+            geometry, centroid_lat, centroid_lng, distance_m, conveyance_type, geometry_source,
+            farmer_id, status, distance_source
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, 3.0, 'hand_feel', 0.0, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)
+        """,
+        (
+            new_id,
+            farmer_name,
+            body.crop_key,
+            acres,
+            body.soil_key,
+            body.stage,
+            dr_mm,
+            now_iso,
+            geom_json,
+            c_lat,
+            c_lng,
+            dist_m,
+            body.conveyance_type,
+            geom_source,
+            farmer_id,
+            dist_source,
+        ),
+    )
+    conn.execute(
+        "UPDATE land_records SET farmer_id = ?, plot_id = ? WHERE id = ?",
+        (farmer_id, new_id, record_id),
+    )
+    audit_hash = _append_audit(
+        conn,
+        record_id,
+        "ONBOARDED_TO_WATER",
+        {"plot_id": new_id, "farmer_id": farmer_id, "area_acre": acres},
+    )
+    conn.commit()
+    version = next_event_version(conn)
+    background_tasks.add_task(
+        ws_manager.broadcast,
+        build_event("farmer.created", f"plot:{new_id}", version, {"plot_id": new_id, "farmer_id": farmer_id, "farmer": farmer_name}),
+    )
+    return {
+        "status": "onboarded",
+        "record_id": record_id,
+        "plot_id": new_id,
+        "farmer_id": farmer_id,
+        "farmer": farmer_name,
+        "area_acre": acres,
+        "audit_hash": audit_hash,
     }
