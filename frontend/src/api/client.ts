@@ -263,6 +263,7 @@ export async function resetDemo(): Promise<{ status: string }> {
 
 export interface MapPlot {
   id: string
+  farmer_id?: string | null
   farmer: string
   crop: string
   crop_en: string
@@ -270,10 +271,12 @@ export interface MapPlot {
   stage: string
   area_acre: number
   geometry: { type: 'Polygon'; coordinates: number[][][] } | null
-  centroid: { lat: number; lng: number }
-  distance_m: number
+  unmapped?: boolean
+  centroid: { lat: number; lng: number } | null
+  distance_m: number | null
+  distance_source?: 'geometry' | 'manual' | 'estimated'
   conveyance_type: 'channel' | 'pipe'
-  geometry_source: 'seed' | 'user'
+  geometry_source: 'seed' | 'user' | 'unmapped'
   far_from_borewell: boolean
 }
 
@@ -308,8 +311,13 @@ export async function createPlot(body: {
   crop_key: string
   soil_key: string
   stage: string
-  geometry: { type: 'Polygon'; coordinates: number[][][] }
+  area_acre?: number
+  geometry?: { type: 'Polygon'; coordinates: number[][][] } | null
   conveyance_type: 'channel' | 'pipe'
+  distance_m?: number
+  phone?: string
+  pin?: string
+  notes?: string
 }): Promise<MapPlot> {
   const res = await fetch('/api/plots', {
     method: 'POST',
@@ -342,5 +350,111 @@ export async function verifyPassbook(): Promise<PassbookVerifyResponse> {
 export async function tamperDemoPassbook(): Promise<{ status: string; row_id: number; plot_id: string }> {
   const res = await fetch('/api/passbook/tamper-demo', { method: 'POST' })
   if (!res.ok) throw new Error(`Failed to simulate tamper (${res.status})`)
+  return res.json()
+}
+
+export interface AuthUser {
+  farmer_id: string
+  name: string
+  role: 'coordinator' | 'farmer'
+  plot_id: string | null
+}
+
+export interface AuthMeResponse {
+  authenticated: boolean
+  user: AuthUser | null
+  demo_mode: boolean
+}
+
+export interface FarmerItem {
+  id: string
+  name: string
+  phone: string
+  role: 'coordinator' | 'farmer'
+  status: 'active' | 'inactive'
+  notes: string
+  plot_id: string | null
+  crop_key: string | null
+  soil_key: string | null
+  stage: string | null
+  area_acre: number | null
+  distance_m: number | null
+  distance_source: string | null
+  conveyance_type: 'channel' | 'pipe' | null
+  geometry_source: string | null
+}
+
+export async function fetchMe(): Promise<AuthMeResponse> {
+  const res = await fetch('/api/auth/me')
+  if (!res.ok) throw new Error(`Failed to fetch session (${res.status})`)
+  return res.json()
+}
+
+export async function loginWithPin(farmer_id: string, pin: string): Promise<{ user: AuthUser; token: string }> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ farmer_id, pin }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Login failed (${res.status})`)
+  }
+  return res.json()
+}
+
+export async function demoSwitchRole(farmer_id: string): Promise<{ user: AuthUser; token: string }> {
+  const res = await fetch('/api/auth/demo-switch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ farmer_id }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Role switch failed (${res.status})`)
+  }
+  return res.json()
+}
+
+export async function logoutSession(): Promise<void> {
+  await fetch('/api/auth/logout', { method: 'POST' })
+}
+
+export async function fetchFarmers(includeInactive = true): Promise<FarmerItem[]> {
+  const res = await fetch(`/api/farmers?include_inactive=${includeInactive}`)
+  if (!res.ok) throw new Error(`Failed to fetch farmers (${res.status})`)
+  const data = await res.json()
+  return data.farmers ?? []
+}
+
+export async function updateFarmerStatus(
+  farmerId: string,
+  status: 'active' | 'inactive',
+): Promise<{ status: string; farmer_id: string }> {
+  const res = await fetch(`/api/farmers/${farmerId}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Failed to update status (${res.status})`)
+  }
+  return res.json()
+}
+
+export async function submitSingleVote(
+  planId: number,
+  body: VoteEntry,
+): Promise<{ plan_id: number; agree_count: number; quorum: number; quorum_reached: boolean; votes: VoteEntry[] }> {
+  const res = await fetch(`/api/plan/${planId}/vote`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || `Failed to submit vote (${res.status})`)
+  }
   return res.json()
 }
