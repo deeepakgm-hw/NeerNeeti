@@ -25,6 +25,7 @@ class SettingsUpdate(BaseModel):
     windows: list[list[int]] | None = None
     stock_L: float | None = Field(default=None, ge=0)
     quorum: int | None = Field(default=None, ge=1, le=6)
+    tail_end_shield: bool | None = None
 
 
 class SoilUpdateRequest(BaseModel):
