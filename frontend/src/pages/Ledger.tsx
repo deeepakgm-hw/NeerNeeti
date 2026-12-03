@@ -173,8 +173,8 @@ export function Ledger({ onPlanDataChanged }: LedgerProps) {
             </div>
           </div>
 
-          {/* 6 Pots */}
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+          {/* Dynamic Pots Grid */}
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {data.pots.map((pot) => {
               const pct = Math.min(100, Math.round(pot.received_ratio * 100))
               const isLow = pot.received_ratio < 0.65
