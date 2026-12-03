@@ -297,3 +297,29 @@ def test_real_geometry_soil_profile_delivery_events_and_report(client):
     assert len(rep["parcels"]) == 1
     assert len(rep["soil_profiles"]) == 1
     assert len(rep["allocation_receipts"]) == 1
+
+    # Mrida, Fasal, Ritu, Sahay unified intelligence endpoints
+    mrida = c.get(f"/api/agri/mrida/recommendations?parcel_id={pa['id']}", headers=_headers(tok_a))
+    assert mrida.status_code == 200
+    assert mrida.json()["status"] == "ready"
+    assert len(mrida.json()["recommendations"]) >= 1
+
+    fasal = c.get(f"/api/agri/fasal/recommendations?parcel_id={pa['id']}", headers=_headers(tok_a))
+    assert fasal.status_code == 200
+    assert len(fasal.json()["recommendations"]) >= 4
+
+    crp = c.post(
+        "/api/agri/crops",
+        headers=_headers(tok_a),
+        json={"parcel_id": pa["id"], "crop_key": "ragi", "stage": "mid", "cultivated_area_acre": 1.5},
+    )
+    assert crp.status_code == 201
+    assert len(c.get("/api/agri/crops", headers=_headers(tok_a)).json()["crops"]) == 1
+
+    ritu = c.get("/api/agri/ritu/weather")
+    assert ritu.status_code == 200
+    assert "et0_today_mm" in ritu.json()
+
+    sahay = c.get("/api/agri/sahay/overview", headers=_headers(tok_a))
+    assert sahay.status_code == 200
+    assert len(sahay.json()["schemes"]) >= 3
