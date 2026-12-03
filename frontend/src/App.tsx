@@ -122,6 +122,7 @@ export default function App() {
             replanning={replanning}
             replanError={replanError}
             onPickScenario={pickScenario}
+            onPlanDataChanged={refreshPlan}
           />
         )}
         {route === 'ledger' && <Ledger onPlanDataChanged={refreshPlan} />}
