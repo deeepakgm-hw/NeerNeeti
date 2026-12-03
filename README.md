@@ -12,12 +12,12 @@ Six farmers share one borewell. Today they use fixed turns. **NeerNeeti** is a d
 - **WhyThisTurn**: explains every turn in English and Kannada (`needs native review`).
 - **Sabha Mode**: group review with 4-of-6 quorum voting, concern logging, and delivery logging.
 - **Land Map ("Jala-Naksha" / ಜಲನಕ್ಷೆ)**: interactive Leaflet map showing the shared borewell, 6 tier-coloured plot polygons, animated channel flow along the 24-hour time slider, `"Far from borewell"` distance flags, `"Set borewell here"` relocation, `"Draw field"` bonus tool, and an automatic offline CSS-grid fallback when OpenStreetMap tiles are unavailable.
+- **Soil Photo Assist**: optional visual moisture estimation from root-zone photos (calibrated image analysis, Tier A). Suggests Dry/Moist/Wet with confidence; coordinator confirms or overrides. Photos stay on this machine, EXIF stripped.
 
-## Clone and install (Windows PowerShell)
+## Key features (continued)
 
-- **Soil Photo Assist (Tier A/B):** Optional visual moisture estimation from soil root-zone photos. Uses calibrated image analysis (Tier A) to suggest dry/moist/wet states with human-in-the-loop confirmation. Strips all EXIF location metadata for privacy.
+- **Soil Photo Assist (Tier A/B):** Optional visual moisture estimation from soil root-zone photos. Uses calibrated image analysis (Tier A) to suggest dry/moist/wet states with human-in-the-loop confirmation. Strips all EXIF location metadata for privacy. Never changes the plan without human confirmation.
 
-## Clone and install (Windows PowerShell)
 
 Prerequisites: Python with `venv` and `pip`, Node.js, npm, and Git.
 
