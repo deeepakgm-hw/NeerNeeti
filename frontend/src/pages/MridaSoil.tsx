@@ -1,9 +1,9 @@
-import type { PlanPlot } from '../api/client'
+import type { PlotPlan } from '../api/client'
 import { useI18n } from '../i18n'
 import { FieldUpdate } from './FieldUpdate'
 
 interface MridaSoilProps {
-  plots: PlanPlot[]
+  plots: PlotPlan[]
   onPlanDataChanged: () => Promise<void>
   onGoWater: () => void
 }
