@@ -78,6 +78,7 @@ from .schemas import (
 )
 from .seed import reset_database, seed_if_empty
 from .weather import get_weather
+from .bhoomi.router import router as bhoomi_router
 from .engine.soil_photo_api import router as soil_photo_router
 from .ws import build_event, get_event_version, next_event_version, ws_manager
 
@@ -94,6 +95,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(title="NeerNeeti API", version="0.2.0", lifespan=lifespan)
 app.include_router(soil_photo_router)
+app.include_router(bhoomi_router)
 
 app.add_middleware(
     CORSMiddleware,
