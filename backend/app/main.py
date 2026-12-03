@@ -216,6 +216,8 @@ def _build_plan_payload(
         "weather_source": weather["source"],
         "et0_today_mm": weather["et0_today_mm"],
         "rain_next_48h_mm": weather["rain_next_48h_mm"],
+        "quorum": settings["quorum"],
+        "weights": settings["weights"],
         "supply_summary": {
             "supply_L": round(supply_L, 1),
             "stock_L": round(stock_L, 1),
