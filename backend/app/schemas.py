@@ -64,3 +64,22 @@ class DeliveryItem(BaseModel):
 class DeliveriesRequest(BaseModel):
     date: str | None = None
     items: list[DeliveryItem]
+
+
+class BorewellUpdateRequest(BaseModel):
+    lat: float = Field(ge=-90.0, le=90.0)
+    lng: float = Field(ge=-180.0, le=180.0)
+    label: str | None = None
+
+
+class PolygonUpdateRequest(BaseModel):
+    geometry: dict
+
+
+class PlotCreateRequest(BaseModel):
+    farmer: str = Field(min_length=1, max_length=60)
+    crop_key: str
+    soil_key: str
+    stage: str
+    geometry: dict
+    conveyance_type: Literal["channel", "pipe"] = "channel"
