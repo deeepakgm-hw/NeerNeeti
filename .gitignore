@@ -11,6 +11,8 @@ backend/app/weather_cache.json
 # Node
 frontend/node_modules/
 frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
 /package-lock.json
 
 # Environment & logs
