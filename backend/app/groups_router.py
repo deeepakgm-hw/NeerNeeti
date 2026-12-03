@@ -1215,7 +1215,7 @@ def _run_group_allocation(
         for r in receipt_rows
     ]
     plot_ids = [r["id"] for r in parcel_rows]
-    ratios = compute_received_ratios(delivery_recs, plot_ids) if delivery_recs else {pid: 1.0 for pid in plot_ids}
+    ratios = compute_received_ratios(plot_ids, delivery_recs) if delivery_recs else {pid: 1.0 for pid in plot_ids}
     debts, nudges = compute_debts_and_nudges(ratios, nudge_cap=0.15)
 
     # Distances only when both source and parcel have geometry
