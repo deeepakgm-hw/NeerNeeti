@@ -13,6 +13,22 @@ Six farmers share one borewell. Today they use fixed turns. **NeerNeeti** is a d
 - **Sabha Mode**: group review with 4-of-6 quorum voting, concern logging, and delivery logging.
 - **Land Map ("Jala-Naksha" / ಜಲನಕ್ಷೆ)**: interactive Leaflet map showing the shared borewell, 6 tier-coloured plot polygons, animated channel flow along the 24-hour time slider, `"Far from borewell"` distance flags, `"Set borewell here"` relocation, `"Draw field"` bonus tool, and an automatic offline CSS-grid fallback when OpenStreetMap tiles are unavailable.
 
+## Clone and install (Windows PowerShell)
+
+Prerequisites: Python with `venv` and `pip`, Node.js, npm, and Git.
+
+```powershell
+git clone https://github.com/deeepakgm-hw/NeerNeeti.git
+cd NeerNeeti
+
+python -m venv backend\.venv
+.\backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+
+cd frontend
+npm install
+cd ..
+```
+
 ## How to run (Windows PowerShell)
 
 ```powershell
@@ -35,6 +51,7 @@ Six farmers share one borewell. Today they use fixed turns. **NeerNeeti** is a d
 6. Open **Sabha Mode** — collect 4 **Agrees**, click **Confirm plan**, and view the **Deliver** form.
 7. Open **Farmer View** (confirmed status) and **Share Card** (download PNG).
 8. Click **Reset demo data** anytime to restore the seeded Davangere village.
+9. Open **About & Limits** to review the tool's assumptions and limitations.
 
 ## Honest limits
 - **Illustrative parameters**: Crop (`kc`, `p`, `root_m`, sensitivity), soil (`FC`, `WP`), and NeedScore weights are illustrative starting assumptions, **not agronomic advice**.
