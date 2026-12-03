@@ -27,6 +27,12 @@ function initialRouteFromPath(): RouteKey {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
   if (path === '/map') return 'map'
   if (path === '/login') return 'login'
+  if (path === '/ledger') return 'ledger'
+  if (path === '/field') return 'field'
+  if (path === '/farmer') return 'farmer'
+  if (path === '/share') return 'share'
+  if (path === '/about') return 'about'
+  if (path === '/sabha') return 'sabha'
   return 'dashboard'
 }
 
@@ -142,11 +148,14 @@ export default function App() {
     fetchMe()
       .then((me) => setAuthUser(me.user))
       .catch(() => {})
+    const onPopState = () => setRoute(initialRouteFromPath())
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
   }, [])
 
   const navigate = (next: RouteKey) => {
     setRoute(next)
-    const targetPath = next === 'map' ? '/map' : next === 'login' ? '/login' : '/'
+    const targetPath = next === 'dashboard' ? '/' : `/${next}`
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath)
     }
