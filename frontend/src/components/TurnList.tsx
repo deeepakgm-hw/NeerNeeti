@@ -5,11 +5,18 @@ import { TIER_COLORS, formatLitres, formatMinutes } from '../utils/format'
 interface TurnListProps {
   plots: PlotPlan[]
   receipts?: Receipt[]
+  tailEndShield?: boolean
   selectedPlotId: string
   onSelectPlot: (id: string) => void
 }
 
-export function TurnList({ plots, receipts = [], selectedPlotId, onSelectPlot }: TurnListProps) {
+export function TurnList({
+  plots,
+  receipts = [],
+  tailEndShield = false,
+  selectedPlotId,
+  onSelectPlot,
+}: TurnListProps) {
   const { lang, t } = useI18n()
   const receiptByPlot = new Map(receipts.map((r) => [r.plot, r]))
 
@@ -67,6 +74,11 @@ export function TurnList({ plots, receipts = [], selectedPlotId, onSelectPlot }:
                 <span className="inline-flex self-start rounded-pill bg-forest px-3 py-0.5 text-xs font-semibold text-offwhite">
                   {t.turns.changedBadge}: {formatLitres(receiptByPlot.get(p.id)!.before_L)} L →{' '}
                   {formatLitres(receiptByPlot.get(p.id)!.after_L)} L
+                </span>
+              )}
+              {tailEndShield && p.field_litres !== undefined && (p.conveyance_loss_L ?? 0) > 0 && (
+                <span className="inline-flex self-start rounded-pill border border-tealwater/30 bg-tealwater/10 px-3 py-0.5 text-xs font-semibold text-tealwater">
+                  {t.turns.atField}: {formatLitres(p.field_litres)} L (−{formatLitres(p.conveyance_loss_L ?? 0)} L)
                 </span>
               )}
             </div>
