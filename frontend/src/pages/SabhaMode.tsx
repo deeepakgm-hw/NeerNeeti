@@ -163,8 +163,14 @@ export function SabhaMode({ plan, onPlanConfirmed, onDeliveriesLogged }: SabhaMo
 
         {/* Turn Lanes */}
         <div className="mt-8 grid gap-4 md:grid-cols-2">
-          {renderLane(t.sabhaMode.morningLane, 360, 600)}
-          {renderLane(t.sabhaMode.eveningLane, 1080, 1200)}
+          {plan.supply_summary.windows.map(([ws, we], idx) => {
+            const label = ws < 720 ? t.sabhaMode.morningLane : t.sabhaMode.eveningLane
+            return (
+              <div key={`${ws}-${we}-${idx}`}>
+                {renderLane(`${label} (${formatMinutes(ws)}–${formatMinutes(we)})`, ws, we)}
+              </div>
+            )
+          })}
         </div>
 
         {/* 6 Farmer Vote Buttons */}
