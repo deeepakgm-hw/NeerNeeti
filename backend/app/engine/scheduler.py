@@ -64,7 +64,7 @@ def schedule_turns(
                 continue
 
             take = min(rem_min, avail)
-            pieces.append((round(cursor, 2), round(cursor + take, 2)))
+            pieces.append((round(cursor, 4), round(cursor + take, 4)))
             cursor += take
             rem_min -= take
 
@@ -73,7 +73,11 @@ def schedule_turns(
                 if win_idx < len(windows):
                     cursor = windows[win_idx][0]
 
-        actual_litres = round(sum(e - s for s, e in pieces) * pump_rate_lpm, 2)
+        actual_litres = (
+            round(litres, 1)
+            if rem_min <= 1e-6
+            else round(sum(e - s for s, e in pieces) * pump_rate_lpm, 1)
+        )
         result[pid] = ScheduledTurn(
             plot_id=pid,
             litres=actual_litres,

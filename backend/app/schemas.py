@@ -1,0 +1,66 @@
+"""Pydantic request and response schemas for the NeerNeeti API."""
+
+from typing import Literal
+from pydantic import BaseModel, Field
+
+
+class PlotUpdate(BaseModel):
+    farmer: str | None = None
+    crop_key: str | None = None
+    area_acre: float | None = Field(default=None, gt=0)
+    soil_key: str | None = None
+    stage: str | None = None
+    dr_mm: float | None = Field(default=None, ge=0)
+    days_since_last_irrigation: float | None = Field(default=None, ge=0)
+
+
+class SettingsUpdate(BaseModel):
+    weight_m: float | None = Field(default=None, ge=0, le=1)
+    weight_g: float | None = Field(default=None, ge=0, le=1)
+    weight_c: float | None = Field(default=None, ge=0, le=1)
+    weight_r: float | None = Field(default=None, ge=0, le=1)
+    weight_t: float | None = Field(default=None, ge=0, le=1)
+    nudge_cap: float | None = Field(default=None, ge=0, le=0.25)
+    pump_rate_lpm: float | None = Field(default=None, gt=0)
+    windows: list[list[int]] | None = None
+    stock_L: float | None = Field(default=None, ge=0)
+    quorum: int | None = Field(default=None, ge=1, le=6)
+
+
+class SoilUpdateRequest(BaseModel):
+    plot_id: str
+    choice: Literal["crumbles", "loose_ball", "sticky"] | None = None
+    probe_moisture_pct: float | None = Field(default=None, ge=0, le=100)
+
+
+class PlanCreateRequest(BaseModel):
+    ledger_days: Literal[7, 14] = 14
+
+
+class ReplanRequest(BaseModel):
+    type: Literal["shortage", "power_cut", "pump_derate"]
+    params: dict = Field(default_factory=dict)
+    at_time_min: int = Field(default=485, ge=0, le=1440)
+
+
+class VoteEntry(BaseModel):
+    plot_id: str
+    vote: Literal["none", "agree", "concern"]
+    concern: str = ""
+
+
+class ConfirmPlanRequest(BaseModel):
+    votes: list[VoteEntry] = Field(default_factory=list)
+
+
+class DeliveryItem(BaseModel):
+    plot_id: str
+    requested_L: float = Field(ge=0)
+    allocated_L: float = Field(ge=0)
+    delivered_L: float = Field(ge=0)
+    note: str = ""
+
+
+class DeliveriesRequest(BaseModel):
+    date: str | None = None
+    items: list[DeliveryItem]

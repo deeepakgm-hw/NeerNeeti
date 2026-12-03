@@ -1,0 +1,104 @@
+"""API integration tests using FastAPI TestClient (httpx)."""
+
+import os
+from pathlib import Path
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+
+@pytest.fixture()
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    db_file = tmp_path / "test_neerneeti.db"
+    monkeypatch.setenv("NEERNEETI_DB_PATH", str(db_file))
+    with TestClient(app) as c:
+        c.post("/api/reset")
+        yield c
+
+
+def test_generate_and_get_plan(client: TestClient) -> None:
+    resp = client.post("/api/plan", json={"ledger_days": 14})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["status"] == "draft"
+    assert data["weather_source"] in ("live", "cache", "sample")
+    assert len(data["plots"]) == 6
+    assert data["supply_summary"]["supply_L"] > 0
+
+    for p in data["plots"]:
+        assert p["reason_en"]
+        assert p["reason_kn"]
+        assert p["tier"] in ("Critical", "High", "Medium", "Low")
+        assert p["confidence"] in ("High", "Medium", "Low")
+
+    fetched = client.get(f"/api/plan/{data['id']}")
+    assert fetched.status_code == 200
+    assert fetched.json()["id"] == data["id"]
+
+
+def test_soil_update_changes_plan_and_reset_restores(client: TestClient) -> None:
+    p1 = client.post("/api/plan").json()
+    e_before = next(p for p in p1["plots"] if p["id"] == "E")
+
+    upd = client.post("/api/soil-update", json={"plot_id": "E", "choice": "crumbles"})
+    assert upd.status_code == 200
+    assert upd.json()["confidence"] == "Medium"
+
+    p2 = client.post("/api/plan").json()
+    e_after = next(p for p in p2["plots"] if p["id"] == "E")
+    assert e_after["need"] > e_before["need"]
+    assert e_after["confidence"] == "Medium"
+
+    rst = client.post("/api/reset")
+    assert rst.status_code == 200
+    p3 = client.post("/api/plan").json()
+    e_reset = next(p for p in p3["plots"] if p["id"] == "E")
+    assert e_reset["dr_mm"] == e_before["dr_mm"]
+
+
+def test_confirm_plan_quorum_rule(client: TestClient) -> None:
+    plan = client.post("/api/plan").json()
+    plan_id = plan["id"]
+
+    # Only 3 agrees -> 400
+    bad = client.post(
+        f"/api/plan/{plan_id}/confirm",
+        json={
+            "votes": [
+                {"plot_id": "A", "vote": "agree"},
+                {"plot_id": "B", "vote": "agree"},
+                {"plot_id": "C", "vote": "agree"},
+                {"plot_id": "D", "vote": "concern", "concern": "Too short"},
+            ]
+        },
+    )
+    assert bad.status_code == 400
+
+    # 4 agrees -> confirmed
+    good = client.post(
+        f"/api/plan/{plan_id}/confirm",
+        json={
+            "votes": [
+                {"plot_id": "A", "vote": "agree"},
+                {"plot_id": "B", "vote": "agree"},
+                {"plot_id": "C", "vote": "agree"},
+                {"plot_id": "D", "vote": "agree"},
+            ]
+        },
+    )
+    assert good.status_code == 200
+    assert good.json()["status"] == "confirmed"
+
+
+def test_ledger_and_weather(client: TestClient) -> None:
+    w = client.get("/api/weather")
+    assert w.status_code == 200
+    assert w.json()["source"] in ("live", "cache", "sample")
+
+    l7 = client.get("/api/ledger?days=7")
+    assert l7.status_code == 200
+    assert l7.json()["days"] == 7
+    assert len(l7.json()["pots"]) == 6
+    savitha = next(p for p in l7.json()["pots"] if p["plot_id"] == "D")
+    assert savitha["nudge"] > 0
