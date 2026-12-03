@@ -1,8 +1,17 @@
-import { useEffect, useState } from 'react'
-import { createPlan, replanPlan, type PlanResponse } from './api/client'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  createPlan,
+  fetchMe,
+  getPlan,
+  replanPlan,
+  type AuthUser,
+  type PlanResponse,
+} from './api/client'
+import { AddFarmerModal } from './components/AddFarmerModal'
 import type { ScenarioKey } from './components/ScenarioToggle'
 import { TopNav, type RouteKey } from './components/TopNav'
 import { DEMO_SCENARIOS } from './constants/scenarios'
+import { useWebSocketSync, type RealtimeEvent } from './hooks/useWebSocketSync'
 import { useI18n } from './i18n'
 import { Dashboard } from './pages/Dashboard'
 import { About } from './pages/About'
@@ -10,12 +19,14 @@ import { FarmerView } from './pages/FarmerView'
 import { FieldUpdate } from './pages/FieldUpdate'
 import { LandMap } from './pages/LandMap'
 import { Ledger } from './pages/Ledger'
+import { Login } from './pages/Login'
 import { SabhaMode } from './pages/SabhaMode'
 import { ShareCard } from './pages/ShareCard'
 
 function initialRouteFromPath(): RouteKey {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
   if (path === '/map') return 'map'
+  if (path === '/login') return 'login'
   return 'dashboard'
 }
 
@@ -28,9 +39,11 @@ export default function App() {
   const [replanError, setReplanError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null)
+  const [addFarmerOpen, setAddFarmerOpen] = useState(false)
   const { t } = useI18n()
 
-  const refreshPlan = async () => {
+  const refreshPlan = useCallback(async () => {
     setLoading(true)
     setError(null)
     setReplanError(null)
@@ -44,7 +57,51 @@ export default function App() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [t.common.error])
+
+  const syncCurrentPlan = useCallback(
+    async (planId: number) => {
+      try {
+        const updated = await getPlan(planId)
+        setPlan(updated)
+      } catch {
+        // Fallback to full refresh if plan fetch fails
+      }
+    },
+    [],
+  )
+
+  const handleRealtimeEvent = useCallback(
+    (evt: RealtimeEvent) => {
+      if (
+        evt.event_type === 'sabha.vote_submitted' ||
+        evt.event_type === 'sabha.quorum_reached' ||
+        evt.event_type === 'sabha.decision_confirmed'
+      ) {
+        const pid = Number(evt.payload?.plan_id) || plan?.id
+        if (pid) syncCurrentPlan(pid)
+        return
+      }
+      if (evt.event_type === 'allocation.replanned') {
+        const pid = Number(evt.payload?.plan_id)
+        if (pid) syncCurrentPlan(pid)
+        return
+      }
+      if (
+        evt.event_type === 'farmer.created' ||
+        evt.event_type === 'farmer.updated' ||
+        evt.event_type === 'farmer.deactivated' ||
+        evt.event_type === 'field.update_submitted' ||
+        evt.event_type === 'settings.updated' ||
+        evt.event_type === 'resync_required'
+      ) {
+        refreshPlan()
+      }
+    },
+    [plan?.id, refreshPlan, syncCurrentPlan],
+  )
+
+  const { wsStatus } = useWebSocketSync(handleRealtimeEvent)
 
   const pickScenario = async (sc: ScenarioKey) => {
     setScenario(sc)
@@ -82,11 +139,14 @@ export default function App() {
 
   useEffect(() => {
     refreshPlan()
+    fetchMe()
+      .then((me) => setAuthUser(me.user))
+      .catch(() => {})
   }, [])
 
   const navigate = (next: RouteKey) => {
     setRoute(next)
-    const targetPath = next === 'map' ? '/map' : '/'
+    const targetPath = next === 'map' ? '/map' : next === 'login' ? '/login' : '/'
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath)
     }
@@ -94,27 +154,44 @@ export default function App() {
 
   if (route === 'dashboard') {
     return (
-      <Dashboard
-        route={route}
-        onNavigate={navigate}
-        plan={plan}
-        scenario={scenario}
-        replanning={replanning}
-        replanError={replanError}
-        onPickScenario={pickScenario}
-        loading={loading}
-        error={error}
-        onRetry={refreshPlan}
-      />
+      <>
+        <Dashboard
+          route={route}
+          onNavigate={navigate}
+          plan={plan}
+          scenario={scenario}
+          replanning={replanning}
+          replanError={replanError}
+          onPickScenario={pickScenario}
+          loading={loading}
+          error={error}
+          onRetry={refreshPlan}
+          wsStatus={wsStatus}
+          authUser={authUser}
+          onOpenAddFarmer={() => setAddFarmerOpen(true)}
+        />
+        <AddFarmerModal
+          open={addFarmerOpen}
+          onClose={() => setAddFarmerOpen(false)}
+          onCreated={refreshPlan}
+        />
+      </>
     )
   }
 
   return (
     <div className="min-h-screen bg-offwhite text-ink">
       <div className="bg-forest">
-        <TopNav route={route} onNavigate={navigate} />
+        <TopNav route={route} onNavigate={navigate} wsStatus={wsStatus} authUser={authUser} />
       </div>
       <main>
+        {route === 'login' && (
+          <Login
+            authUser={authUser}
+            onAuthenticated={setAuthUser}
+            onContinue={(target) => navigate(target)}
+          />
+        )}
         {route === 'map' && (
           <LandMap
             plan={plan}
@@ -133,7 +210,15 @@ export default function App() {
             onGoDashboard={() => navigate('dashboard')}
           />
         )}
-        {route === 'farmer' && <FarmerView plan={plan} />}
+        {route === 'farmer' && (
+          <FarmerView
+            plan={plan}
+            authUser={authUser}
+            onVoteSubmitted={() => {
+              if (plan?.id) syncCurrentPlan(plan.id)
+            }}
+          />
+        )}
         {route === 'share' && <ShareCard plan={plan} />}
         {route === 'about' && <About onResetDone={refreshPlan} />}
         {route === 'sabha' && (
