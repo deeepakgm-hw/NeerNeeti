@@ -2,6 +2,7 @@ import { useState } from 'react'
 import soilImg from '../assets/8d5e63d8f8b63327513bf04fa552a03e.svg'
 import { postSoilUpdate, type PlotPlan } from '../api/client'
 import { useI18n } from '../i18n'
+import { SoilPhotoAssist } from '../components/SoilPhotoAssist'
 
 interface FieldUpdateProps {
   plots: PlotPlan[]

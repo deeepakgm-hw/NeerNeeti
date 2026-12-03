@@ -13,6 +13,7 @@ Decision-support tool for a six-farmer group sharing one borewell. NeerNeeti est
 - **FairShare Ledger & Benchmark:** Tracks cumulative water fairness across days and includes a 30-day seeded benchmark simulation.
 - **Sabha Mode & Farmer Workflows:** Supports group quorum approval, field updates, individual farmer views, and shareable summary cards.
 - **Bilingual Explanations (English & Kannada):** Explains every irrigation turn (`WhyThisTurn`) and UI label in both English and Kannada.
+- **Soil Photo Assist (Tier A/B):** Optional visual moisture estimation from soil root-zone photos. Uses calibrated image analysis (Tier A) to suggest dry/moist/wet states with human-in-the-loop confirmation. Strips all EXIF location metadata for privacy.
 
 ## Tech Stack
 
