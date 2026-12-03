@@ -110,6 +110,7 @@ def init_db(conn: sqlite3.Connection) -> None:
             "borewell_lng": "REAL NOT NULL DEFAULT 75.9218",
             "borewell_label": "TEXT NOT NULL DEFAULT 'Shared Borewell'",
             "tail_end_shield": "INTEGER NOT NULL DEFAULT 0",
+            "lifeline_pct": "REAL NOT NULL DEFAULT 0.0",
         },
     )
     _ensure_columns(
