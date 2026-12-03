@@ -9,6 +9,7 @@ interface LeafletMapProps {
   mapData: MapResponse
   planPlots: PlotPlan[]
   selectedPlotId: string | null
+  activeReceivingId: string | null
   onSelectPlot: (id: string) => void
 }
 
@@ -30,6 +31,7 @@ export function LeafletMap({
   mapData,
   planPlots,
   selectedPlotId,
+  activeReceivingId,
   onSelectPlot,
 }: LeafletMapProps) {
   const { t } = useI18n()
@@ -123,18 +125,43 @@ export function LeafletMap({
 
     // Channel lines from borewell to plot centroids
     mapData.plots.forEach((p) => {
+      const planPlot = planById.get(p.id)
+      const litres = planPlot?.litres ?? 0
+      const isFlowing = p.id === activeReceivingId && litres > 0
+      const weight = litres > 0 ? Math.min(8, 2.5 + litres / 6000) : 2
+
       L.polyline(
         [
           [mapData.borewell.lat, mapData.borewell.lng],
           [p.centroid.lat, p.centroid.lng],
         ],
         {
-          color: '#0B6E79',
-          weight: 2.5,
-          opacity: 0.65,
-          dashArray: '6 6',
+          color: isFlowing ? '#0B6E79' : litres > 0 ? '#0B6E79' : '#7F9A8C',
+          weight: isFlowing ? Math.max(4, weight) : weight,
+          opacity: isFlowing ? 0.95 : litres > 0 ? 0.4 : 0.3,
+          dashArray: isFlowing ? '12 12' : '6 6',
+          className: isFlowing ? 'channel-flow-active' : '',
         },
       ).addTo(group)
+
+      if (isFlowing) {
+        const midLat = (mapData.borewell.lat + p.centroid.lat) / 2
+        const midLng = (mapData.borewell.lng + p.centroid.lng) / 2
+        const angleDeg =
+          (Math.atan2(
+            p.centroid.lng - mapData.borewell.lng,
+            p.centroid.lat - mapData.borewell.lat,
+          ) *
+            180) /
+          Math.PI
+        const arrowIcon = L.divIcon({
+          html: `<div style="transform:rotate(${angleDeg.toFixed(0)}deg);color:#0B6E79;font-size:16px;font-weight:bold;line-height:1;text-shadow:0 0 3px #fff;">▲</div>`,
+          className: '',
+          iconSize: [16, 16],
+          iconAnchor: [8, 8],
+        })
+        L.marker([midLat, midLng], { icon: arrowIcon, interactive: false }).addTo(group)
+      }
     })
 
     // Plot polygons
@@ -148,13 +175,14 @@ export function LeafletMap({
       const tier = planPlot?.tier ?? 'Medium'
       const col = TIER_COLORS[tier]
       const isSelected = p.id === selectedPlotId
+      const isReceiving = p.id === activeReceivingId
 
       const poly = L.polygon(ringLatLng, {
-        color: isSelected ? '#0F1A14' : col.fill,
-        weight: isSelected ? 4 : 2.5,
-        dashArray: isSelected ? undefined : TIER_DASH[tier],
+        color: isReceiving || isSelected ? '#0F1A14' : col.fill,
+        weight: isReceiving ? 5 : isSelected ? 3.5 : 2.5,
+        dashArray: isReceiving || isSelected ? undefined : TIER_DASH[tier],
         fillColor: col.fill,
-        fillOpacity: 0.45,
+        fillOpacity: isReceiving ? 0.65 : 0.45,
       })
 
       poly.bindTooltip(`${p.id} · ${p.farmer} (${t.tiers[tier]})`, {
@@ -181,7 +209,7 @@ export function LeafletMap({
       map.fitBounds(mapData.bounds, { padding: [36, 36] })
       fittedRef.current = true
     }
-  }, [mapData, planPlots, selectedPlotId, t, onSelectPlot])
+  }, [mapData, planPlots, selectedPlotId, activeReceivingId, t, onSelectPlot])
 
   const retryTiles = () => {
     setIsOffline(false)
