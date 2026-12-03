@@ -81,6 +81,7 @@ from .weather import get_weather
 from .bhoomi.router import router as bhoomi_router
 from .engine.soil_photo_api import router as soil_photo_router
 from .groups_router import router as groups_router
+from .agri_intel_router import router as agri_intel_router
 from .ws import build_event, get_event_version, next_event_version, ws_manager
 
 @asynccontextmanager
@@ -98,6 +99,7 @@ app = FastAPI(title="NeerNeeti API", version="0.2.0", lifespan=lifespan)
 app.include_router(soil_photo_router)
 app.include_router(bhoomi_router)
 app.include_router(groups_router)
+app.include_router(agri_intel_router)
 
 app.add_middleware(
     CORSMiddleware,
