@@ -526,3 +526,95 @@ export async function confirmSoilPhoto(
   if (!res.ok) throw new Error(`Confirm photo failed (${res.status})`)
   return res.json()
 }
+
+export interface BhoomiLandRecord {
+  id: string
+  farmer_id: string | null
+  plot_id: string | null
+  filename: string
+  language: string
+  ocr_provider: string
+  ocr_confidence: number
+  raw_text: string
+  fields: Record<string, string | null>
+  validation: {
+    valid?: boolean
+    status?: string
+    risk_level?: string
+    issues?: string[]
+  }
+  gis_parcel: {
+    parcel_id: string
+    survey_number: string
+    area_gis: number
+    source: string
+  } | null
+  status: string
+  verification_token: string | null
+  created_at: string
+  verified_at: string | null
+}
+
+export async function listBhoomiRecords(): Promise<{
+  records: BhoomiLandRecord[]
+  pending_count: number
+  total_count: number
+}> {
+  const res = await fetch('/api/bhoomi/records')
+  if (!res.ok) throw new Error(`Failed to load land records (${res.status})`)
+  return res.json()
+}
+
+export async function uploadBhoomiDocument(
+  file: File,
+  language = 'en',
+): Promise<{
+  id: string
+  status: string
+  fields: Record<string, string | null>
+  ocr: { ok: boolean; provider: string; confidence: number; error?: string }
+  audit_hash: string
+}> {
+  const fd = new FormData()
+  fd.append('document', file)
+  fd.append('language', language)
+  const res = await fetch('/api/bhoomi/upload', { method: 'POST', body: fd })
+  if (!res.ok) throw new Error(`Document upload failed (${res.status})`)
+  return res.json()
+}
+
+export async function verifyBhoomiRecord(
+  recordId: string,
+  decision: 'VERIFIED' | 'REJECTED',
+  fields?: Record<string, string | null>,
+): Promise<{ id: string; status: string; verification_token: string | null; audit_hash: string }> {
+  const res = await fetch(`/api/bhoomi/records/${recordId}/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ decision, fields }),
+  })
+  if (!res.ok) throw new Error(`Verification failed (${res.status})`)
+  return res.json()
+}
+
+export async function checkBhoomiToken(
+  recordId: string,
+  token: string,
+): Promise<{ token_valid: boolean; audit_chain_valid: boolean; status: string }> {
+  const res = await fetch(
+    `/api/bhoomi/verify/${encodeURIComponent(recordId)}?token=${encodeURIComponent(token)}`,
+  )
+  if (!res.ok) throw new Error(`Token check failed (${res.status})`)
+  return res.json()
+}
+
+export async function lookupBhoomiGis(surveyNumber: string): Promise<{
+  parcel_id: string
+  survey_number: string
+  area_gis: number
+  source: string
+}> {
+  const res = await fetch(`/api/bhoomi/gis/${encodeURIComponent(surveyNumber)}`)
+  if (!res.ok) throw new Error(`Parcel not found (${res.status})`)
+  return res.json()
+}
