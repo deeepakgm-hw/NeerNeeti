@@ -52,7 +52,8 @@ export function TopNav({
     { key: 'climate', label: t.vm.nav.climate },
     { key: 'services', label: t.vm.nav.services },
     { key: 'reports', label: t.vm.nav.reports, aliases: ['ledger'] },
-    { key: 'settings', label: t.vm.nav.settings, aliases: ['about', 'login'] },
+    { key: 'settings', label: t.vm.nav.settings, aliases: ['login'] },
+    { key: 'about', label: t.nav.about },
   ]
 
   const wsDot =
