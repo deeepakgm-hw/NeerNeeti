@@ -196,7 +196,15 @@
     "slotLabel": "Time slot",
     "selectPrompt": "Tap any plot on the map to inspect its NeedScore, reason, and fairness pot.",
     "openFromDash": "Open Jala-Naksha Land Map",
-    "openFromDashSub": "See all six plots around the borewell coloured by urgency."
+    "openFromDashSub": "See all six plots around the borewell coloured by urgency.",
+    "timeSliderLabel": "Irrigation time",
+    "play": "Play",
+    "pause": "Pause",
+    "speedNote": "1 hr / 3s",
+    "receivingNow": "Receiving water",
+    "pumpOff": "Pump off (no power)",
+    "idleWindow": "Pump on (no turn scheduled)",
+    "planTimeTitle": "Plan time · Litres delivered so far"
   },
   "about": {
     "title": "About NeerNeeti & Honest Limits",
