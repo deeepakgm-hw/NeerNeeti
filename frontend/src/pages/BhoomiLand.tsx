@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
 import {
   checkBhoomiToken,
+  getBhoomiAuditTrail,
+  getBhoomiStats,
   getMap,
   listBhoomiRecords,
   lookupBhoomiGis,
+  onboardBhoomiToWater,
   uploadBhoomiDocument,
   verifyBhoomiRecord,
+  type BhoomiAuditItem,
   type BhoomiLandRecord,
+  type BhoomiStats,
   type MapResponse,
 } from '../api/client'
 import type { RouteKey } from '../components/TopNav'
@@ -14,12 +19,15 @@ import { useI18n } from '../i18n'
 
 interface BhoomiLandProps {
   onNavigate: (r: RouteKey) => void
+  onPlanDataChanged?: () => Promise<void>
 }
 
-export function BhoomiLand({ onNavigate }: BhoomiLandProps) {
+export function BhoomiLand({ onNavigate, onPlanDataChanged }: BhoomiLandProps) {
   const { lang, t } = useI18n()
   const [mapData, setMapData] = useState<MapResponse | null>(null)
   const [records, setRecords] = useState<BhoomiLandRecord[]>([])
+  const [stats, setStats] = useState<BhoomiStats | null>(null)
+  const [auditLogs, setAuditLogs] = useState<BhoomiAuditItem[]>([])
   const [pendingCount, setPendingCount] = useState(0)
   const [uploading, setUploading] = useState(false)
   const [docLang, setDocLang] = useState('en')
@@ -27,6 +35,7 @@ export function BhoomiLand({ onNavigate }: BhoomiLandProps) {
   const [surveyQuery, setSurveyQuery] = useState('145/2')
   const [gisResult, setGisResult] = useState<string | null>(null)
   const [tokenCheckMsg, setTokenCheckMsg] = useState<string | null>(null)
+  const [onboardingId, setOnboardingId] = useState<string | null>(null)
 
   const refresh = () => {
     getMap().then(setMapData).catch(() => {})
@@ -36,6 +45,8 @@ export function BhoomiLand({ onNavigate }: BhoomiLandProps) {
         setPendingCount(res.pending_count)
       })
       .catch(() => {})
+    getBhoomiStats().then(setStats).catch(() => {})
+    getBhoomiAuditTrail(10).then(setAuditLogs).catch(() => {})
   }
 
   useEffect(() => {
@@ -95,6 +106,26 @@ export function BhoomiLand({ onNavigate }: BhoomiLandProps) {
       setGisResult(`${p.parcel_id}: ${p.area_gis} acres (${p.source})`)
     } catch (err) {
       setGisResult(err instanceof Error ? err.message : 'Not found')
+    }
+  }
+
+  const handleOnboardToWater = async (rec: BhoomiLandRecord) => {
+    setOnboardingId(rec.id)
+    setStatusMsg(null)
+    try {
+      const res = await onboardBhoomiToWater(rec.id, {
+        crop_key: 'ragi',
+        soil_key: 'red_loam',
+        stage: 'development',
+        conveyance_type: 'channel',
+      })
+      setStatusMsg(`Onboarded Plot ${res.plot_id} (${res.farmer}) into NeerNeeti Water Allocation!`)
+      await onPlanDataChanged?.()
+      refresh()
+    } catch (err) {
+      setStatusMsg(err instanceof Error ? err.message : 'Onboarding failed')
+    } finally {
+      setOnboardingId(null)
     }
   }
 
@@ -247,6 +278,25 @@ export function BhoomiLand({ onNavigate }: BhoomiLandProps) {
                       Verify QR Token ({rec.verification_token})
                     </button>
                   )}
+                  {rec.status === 'VERIFIED' && !rec.plot_id && (
+                    <button
+                      type="button"
+                      disabled={onboardingId === rec.id}
+                      onClick={() => handleOnboardToWater(rec)}
+                      className="rounded-pill bg-[#D9714B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#C25F39] disabled:opacity-60"
+                    >
+                      {onboardingId === rec.id ? 'Onboarding...' : 'Send to NeerNeeti Water Plan →'}
+                    </button>
+                  )}
+                  {rec.plot_id && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('water')}
+                      className="rounded-pill bg-forest px-3.5 py-1.5 text-xs font-semibold text-offwhite"
+                    >
+                      View Plot {rec.plot_id} in Water Management →
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -312,6 +362,62 @@ export function BhoomiLand({ onNavigate }: BhoomiLandProps) {
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Command Centre Analytics & SHA-256 Audit Trail */}
+      <div className="mt-8 grid gap-6 md:grid-cols-12">
+        <div className="rounded-card border border-line bg-white p-6 md:col-span-5">
+          <h2 className="font-display text-xl font-bold text-ink">Command Centre Analytics</h2>
+          <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
+            <div className="rounded-xl bg-cardbg p-3">
+              <dt className="text-muted">Total Processed</dt>
+              <dd className="mt-1 font-display text-2xl font-bold text-ink">
+                {stats?.total_processed ?? 0}
+              </dd>
+            </div>
+            <div className="rounded-xl bg-cardbg p-3">
+              <dt className="text-muted">Verified Records</dt>
+              <dd className="mt-1 font-display text-2xl font-bold text-tealwater">
+                {stats?.verified_count ?? 0}
+              </dd>
+            </div>
+            <div className="rounded-xl bg-cardbg p-3">
+              <dt className="text-muted">Avg OCR Confidence</dt>
+              <dd className="mt-1 font-display text-2xl font-bold text-ink">
+                {stats ? `${Math.round(stats.avg_extraction_accuracy * 100)}%` : '0%'}
+              </dd>
+            </div>
+            <div className="rounded-xl bg-cardbg p-3">
+              <dt className="text-muted">Pending Review</dt>
+              <dd className="mt-1 font-display text-2xl font-bold text-[#D9714B]">
+                {stats?.pending_review_count ?? 0}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div className="rounded-card border border-line bg-white p-6 md:col-span-7">
+          <h2 className="font-display text-xl font-bold text-ink">SHA-256 Land Audit Trail</h2>
+          {auditLogs.length === 0 ? (
+            <p className="mt-3 text-xs text-muted">
+              No audit events recorded yet. Upload or verify a land record to start the hash chain.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-line/60 text-xs">
+              {auditLogs.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <div>
+                    <span className="font-semibold text-ink">{a.record_id}</span> ·{' '}
+                    <span className="text-forest">{a.action}</span>
+                  </div>
+                  <span className="font-mono text-[11px] text-muted">
+                    {a.entry_hash.slice(0, 14)}…
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </div>
