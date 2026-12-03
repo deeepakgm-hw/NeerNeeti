@@ -38,9 +38,11 @@ NeerNeeti/
 │   │   ├── api/           # API client
 │   │   ├── components/    # WaterClock, TurnList, SabhaLoop, NeedScoreBreakdown, TopNav
 │   │   ├── i18n/          # English (en.json) and Kannada (kn.json) translations
-│   │   └── pages/         # Dashboard, SabhaMode, Ledger, FieldUpdate, FarmerView, ShareCard
+│   │   ├── pages/         # Dashboard, SabhaMode, Ledger, FieldUpdate, FarmerView, ShareCard
+│   │   └── utils/         # Formatting helpers
 │   ├── package.json
 │   └── vite.config.ts     # Dev server on port 5173 with /api proxy to port 8001
+├── design-reference/      # Standalone UI design mockup and reference assets (Main.dc.html)
 ├── scripts.ps1            # PowerShell helper to run backend, frontend, or tests
 └── STATUS.md              # Implementation progress log
 ```
@@ -97,3 +99,8 @@ npm run dev
 cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 ```
+
+## Implementation Status
+
+- **Completed (Steps 1–8):** Core allocation/NeedScore/water-balance engine, FastAPI + SQLite + weather integration, Dashboard with Water Clock & bilingual i18n (`en`/`kn`), PowerPulse replanning, FairShare Ledger, Field Update, Farmer View, Share Card, Sabha Mode quorum workflow, and the 30-day seeded benchmark simulation (`backend/app/engine/benchmark.py` and Ledger Benchmark panel).
+- **Planned (Step 9):** Polish and hardening (full demo path check, loading/error states, reset demo data button, responsive/keyboard audit, Playwright smoke test, and About & honest limits). See [STATUS.md](STATUS.md) for the latest progress log.
