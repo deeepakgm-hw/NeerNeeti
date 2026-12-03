@@ -136,6 +136,34 @@ def init_db(conn: sqlite3.Connection) -> None:
             source TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS land_records (
+            id TEXT PRIMARY KEY,
+            farmer_id TEXT,
+            plot_id TEXT,
+            filename TEXT NOT NULL,
+            language TEXT NOT NULL DEFAULT 'en',
+            ocr_provider TEXT NOT NULL,
+            ocr_confidence REAL NOT NULL DEFAULT 0.0,
+            raw_text TEXT NOT NULL DEFAULT '',
+            fields_json TEXT NOT NULL,
+            validation_json TEXT NOT NULL,
+            gis_json TEXT,
+            status TEXT NOT NULL DEFAULT 'PENDING_REVIEW',
+            verification_token TEXT,
+            created_at TEXT NOT NULL,
+            verified_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS land_audit_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            record_id TEXT NOT NULL,
+            action TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            prev_hash TEXT NOT NULL,
+            entry_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
         """
     )
 
