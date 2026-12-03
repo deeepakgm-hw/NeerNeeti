@@ -1,0 +1,81 @@
+{
+  "brand": "NeerNeeti",
+  "brandKn": "ನೀರುನೀತಿ",
+  "nav": {
+    "dashboard": "Dashboard",
+    "ledger": "Fairness Ledger",
+    "field": "Field Update",
+    "farmer": "Farmer View",
+    "share": "Share Card",
+    "sabha": "Open Sabha mode"
+  },
+  "hero": {
+    "title": "Six farmers. One borewell. A fair turn for every field.",
+    "subtitle": "NeerNeeti plans who gets water, how much and when, then explains why. It recommends. The group decides.",
+    "scenarioLabel": "What-if scenario (preview)",
+    "scenarios": {
+      "normal": "Normal supply",
+      "shortage": "30% less water",
+      "cut": "Power cut to 08:30"
+    },
+    "placeholderNote": "What-if replanning activates in Step 5."
+  },
+  "honesty": {
+    "sampleBanner": "Sample data & simulation mode · Crop and soil parameters are illustrative starting values, not agronomic advice. Decision support only — never controls pumps.",
+    "weatherSource": "Weather source"
+  },
+  "stats": {
+    "covered": "Demand covered",
+    "gap": "Fairness gap, best minus worst plot",
+    "critical": "Critical plots fully served",
+    "pump": "Pump power available"
+  },
+  "clock": {
+    "title": "Tomorrow's water, in one clock",
+    "subtitle": "Teal arc: the pump has power. Coloured sectors: whose turn, coloured by urgency.",
+    "waterToShare": "Water to share",
+    "litres": "litres",
+    "ariaLabel": "Twenty-four hour dial showing pump windows and each plot's turn"
+  },
+  "tiers": {
+    "Critical": "Critical",
+    "High": "High",
+    "Medium": "Medium",
+    "Low": "Low"
+  },
+  "turns": {
+    "needScore": "NeedScore",
+    "noTurn": "No turn today",
+    "whyTitle": "Why this turn.",
+    "nudgeBadge": "FairShare nudge",
+    "confidence": "Confidence"
+  },
+  "breakdown": {
+    "title": "NeedScore breakdown",
+    "subtitle": "Every factor is visible — not a black box.",
+    "illustrativeNote": "Weights and crop parameters are illustrative starting values, not agronomic advice.",
+    "factors": {
+      "M": "Soil moisture depletion (Dr / RAW)",
+      "G": "Crop stage sensitivity",
+      "C": "Crop water demand (ETc / 6 mm)",
+      "R": "48h rain forecast factor",
+      "T": "Days since last irrigation"
+    }
+  },
+  "sabhaLoop": {
+    "title": "The Sabha loop",
+    "steps": [
+      { "kn": "ಗಮನಿಸಿ", "title": "Observe", "desc": "Update each plot: crop, stage, soil moisture, last watering. Weather comes from a free forecast." },
+      { "kn": "ಯೋಜನೆ", "title": "Plan", "desc": "Score each plot, split the water, fit turns into the hours the pump has power." },
+      { "kn": "ಚರ್ಚೆ", "title": "Discuss", "desc": "Try what-ifs: normal supply, 30% less water, a power cut." },
+      { "kn": "ಒಪ್ಪಿಗೆ", "title": "Approve", "desc": "Farmers agree or raise a concern. A majority of 4 of 6 confirms." },
+      { "kn": "ವಿತರಣೆ", "title": "Deliver", "desc": "Log the litres actually pumped. It feeds tomorrow's fairness." }
+    ]
+  },
+  "common": {
+    "loading": "Loading plan...",
+    "error": "Could not load plan from backend.",
+    "retry": "Retry",
+    "comingSoon": "This screen will be built in the next step."
+  }
+}

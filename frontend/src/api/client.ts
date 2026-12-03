@@ -1,0 +1,71 @@
+export interface NeedBreakdown {
+  M: number
+  G: number
+  C: number
+  R: number
+  T: number
+}
+
+export interface PlotPlan {
+  id: string
+  farmer: string
+  crop_key: string
+  crop_en: string
+  crop_kn: string
+  area_acre: number
+  soil_key: string
+  stage: string
+  dr_mm: number
+  raw_mm: number
+  taw_mm: number
+  demand_L: number
+  need: number
+  breakdown: NeedBreakdown
+  tier: 'Critical' | 'High' | 'Medium' | 'Low'
+  nudge: number
+  priority: number
+  confidence: 'High' | 'Medium' | 'Low'
+  reason_en: string
+  reason_kn: string
+  litres: number
+  slots: [number, number][]
+}
+
+export interface SupplySummary {
+  supply_L: number
+  stock_L: number
+  window_cap_L: number
+  total_demand_L: number
+  total_allocated_L: number
+  covered_pct: number
+  pump_rate_lpm: number
+  windows: [number, number][]
+  pump_hours: number
+  fairness_gap_pct: number
+  critical_served: number
+  critical_total: number
+}
+
+export interface PlanResponse {
+  id: number
+  status: 'draft' | 'confirmed'
+  created_at: string
+  weather_source: 'live' | 'cache' | 'sample'
+  et0_today_mm: number
+  rain_next_48h_mm: number
+  supply_summary: SupplySummary
+  plots: PlotPlan[]
+  receipts: unknown[]
+}
+
+export async function createPlan(ledgerDays: 7 | 14 = 14): Promise<PlanResponse> {
+  const res = await fetch('/api/plan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ledger_days: ledgerDays }),
+  })
+  if (!res.ok) {
+    throw new Error(`Failed to generate plan (${res.status})`)
+  }
+  return res.json()
+}
