@@ -3,9 +3,12 @@ import {
   getBenchmark,
   getLedger,
   runBenchmarkApi,
+  tamperDemoPassbook,
   updateSettings,
+  verifyPassbook,
   type BenchmarkResults,
   type LedgerResponse,
+  type PassbookVerifyResponse,
 } from '../api/client'
 import { useI18n } from '../i18n'
 import { formatLitres } from '../utils/format'
@@ -24,6 +27,8 @@ export function Ledger({ onPlanDataChanged }: LedgerProps) {
   const [savingCap, setSavingCap] = useState(false)
   const [benchmark, setBenchmark] = useState<BenchmarkResults | null>(null)
   const [runningBench, setRunningBench] = useState(false)
+  const [passbook, setPassbook] = useState<PassbookVerifyResponse | null>(null)
+  const [verifyingPassbook, setVerifyingPassbook] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const load = (d: 7 | 14) => {
@@ -43,7 +48,30 @@ export function Ledger({ onPlanDataChanged }: LedgerProps) {
     getBenchmark()
       .then((res) => setBenchmark(res.results))
       .catch(() => {})
+    verifyPassbook()
+      .then(setPassbook)
+      .catch(() => {})
   }, [])
+
+  const handleVerifyPassbook = async () => {
+    setVerifyingPassbook(true)
+    try {
+      setPassbook(await verifyPassbook())
+    } finally {
+      setVerifyingPassbook(false)
+    }
+  }
+
+  const handleTamperDemo = async () => {
+    setVerifyingPassbook(true)
+    try {
+      await tamperDemoPassbook()
+      setPassbook(await verifyPassbook())
+      load(days)
+    } finally {
+      setVerifyingPassbook(false)
+    }
+  }
 
   const handleRunBenchmark = async () => {
     setRunningBench(true)
@@ -373,6 +401,57 @@ export function Ledger({ onPlanDataChanged }: LedgerProps) {
                 </div>
               </>
             )}
+          </div>
+
+          {/* Tamper-evident Passbook */}
+          <div className="mt-8 rounded-card border border-line bg-white p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-xl font-bold text-ink">
+                    {t.ledger.passbookTitle}
+                  </h2>
+                  {passbook && (
+                    <span
+                      className={`rounded-pill px-3 py-0.5 text-xs font-semibold ${
+                        passbook.valid
+                          ? 'bg-tealwater text-white'
+                          : 'bg-clayred text-white'
+                      }`}
+                    >
+                      {passbook.valid
+                        ? `${t.ledger.passbookValid} (${passbook.total_count})`
+                        : `${t.ledger.passbookBroken} #${passbook.broken_id}`}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-muted">{t.ledger.passbookNote}</p>
+                {passbook && (
+                  <p className="mt-1 font-mono text-[11px] text-muted">
+                    SHA-256: {passbook.latest_hash.slice(0, 16)}…
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={verifyingPassbook}
+                  onClick={handleVerifyPassbook}
+                  className="min-h-[44px] rounded-pill bg-forest px-4 text-xs font-semibold text-offwhite transition hover:opacity-95"
+                >
+                  {t.ledger.verifyChain}
+                </button>
+                <button
+                  type="button"
+                  disabled={verifyingPassbook}
+                  onClick={handleTamperDemo}
+                  className="min-h-[44px] rounded-pill border border-clayred/50 bg-clayred/10 px-4 text-xs font-semibold text-clayred transition hover:bg-clayred hover:text-white"
+                >
+                  {t.ledger.tamperDemo}
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Delivery Log */}
