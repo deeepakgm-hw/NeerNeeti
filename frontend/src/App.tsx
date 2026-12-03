@@ -15,16 +15,30 @@ import { useWebSocketSync, type RealtimeEvent } from './hooks/useWebSocketSync'
 import { useI18n } from './i18n'
 import { Dashboard } from './pages/Dashboard'
 import { About } from './pages/About'
+import { BhoomiLand } from './pages/BhoomiLand'
 import { FarmerView } from './pages/FarmerView'
+import { FasalCrops } from './pages/FasalCrops'
 import { FieldUpdate } from './pages/FieldUpdate'
 import { LandMap } from './pages/LandMap'
 import { Ledger } from './pages/Ledger'
 import { Login } from './pages/Login'
+import { MridaSoil } from './pages/MridaSoil'
+import { RituClimate } from './pages/RituClimate'
 import { SabhaMode } from './pages/SabhaMode'
+import { SahayServices } from './pages/SahayServices'
+import { SettingsPage } from './pages/SettingsPage'
 import { ShareCard } from './pages/ShareCard'
 
 function initialRouteFromPath(): RouteKey {
   const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  if (path === '/land') return 'land'
+  if (path === '/soil') return 'soil'
+  if (path === '/crops') return 'crops'
+  if (path === '/water') return 'water'
+  if (path === '/climate') return 'climate'
+  if (path === '/services') return 'services'
+  if (path === '/reports') return 'reports'
+  if (path === '/settings') return 'settings'
   if (path === '/map') return 'map'
   if (path === '/login') return 'login'
   if (path === '/ledger') return 'ledger'
@@ -161,7 +175,7 @@ export default function App() {
     }
   }
 
-  if (route === 'dashboard') {
+  if (route === 'dashboard' || route === 'water') {
     return (
       <>
         <Dashboard
@@ -194,6 +208,35 @@ export default function App() {
         <TopNav route={route} onNavigate={navigate} wsStatus={wsStatus} authUser={authUser} />
       </div>
       <main>
+        {route === 'land' && <BhoomiLand onNavigate={navigate} />}
+        {route === 'soil' && (
+          <MridaSoil
+            plots={plan?.plots ?? []}
+            onPlanDataChanged={refreshPlan}
+            onGoWater={() => navigate('water')}
+          />
+        )}
+        {route === 'crops' && <FasalCrops plots={plan?.plots ?? []} />}
+        {route === 'climate' && <RituClimate plan={plan} />}
+        {route === 'services' && (
+          <>
+            <SahayServices
+              authUser={authUser}
+              onNavigate={navigate}
+              onOpenAddFarmer={() => setAddFarmerOpen(true)}
+              onFarmersChanged={refreshPlan}
+            />
+            <AddFarmerModal
+              open={addFarmerOpen}
+              onClose={() => setAddFarmerOpen(false)}
+              onCreated={refreshPlan}
+            />
+          </>
+        )}
+        {route === 'reports' && <Ledger onPlanDataChanged={refreshPlan} />}
+        {route === 'settings' && (
+          <SettingsPage authUser={authUser} onNavigate={navigate} onResetDone={refreshPlan} />
+        )}
         {route === 'login' && (
           <Login
             authUser={authUser}
