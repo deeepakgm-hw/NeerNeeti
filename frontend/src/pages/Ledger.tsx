@@ -255,67 +255,123 @@ export function Ledger({ onPlanDataChanged }: LedgerProps) {
             </div>
 
             {benchmark && (
-              <div className="mt-5 grid gap-4 md:grid-cols-3">
-                {(['normal', 'shortage', 'power_cut'] as const).map((sc) => {
-                  const row = benchmark.scenarios[sc]
-                  return (
-                    <div key={sc} className="rounded-2xl border border-line bg-white p-4">
-                      <h3 className="font-display text-lg font-bold text-forest">
-                        {t.ledger.scenarios[sc]}
-                      </h3>
-                      <table className="mt-3 w-full text-xs">
-                        <thead>
-                          <tr className="border-b border-line text-muted">
-                            <th className="py-1 text-left">Metric</th>
-                            <th className="py-1 text-right">{t.ledger.fixedPolicy}</th>
-                            <th className="py-1 text-right font-bold text-forest">
-                              {t.ledger.neerPolicy}
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-line/50">
-                          <tr>
-                            <td className="py-1.5">{t.ledger.metrics.critical_unmet_L}</td>
-                            <td className="py-1.5 text-right">
-                              {formatLitres(row.fixed_rotation.critical_unmet_L)}
-                            </td>
-                            <td className="py-1.5 text-right font-bold text-forest">
-                              {formatLitres(row.neerneeti.critical_unmet_L)}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="py-1.5">{t.ledger.metrics.fairness_gap}</td>
-                            <td className="py-1.5 text-right">
-                              {row.fixed_rotation.fairness_gap.toFixed(3)}
-                            </td>
-                            <td className="py-1.5 text-right font-bold text-forest">
-                              {row.neerneeti.fairness_gap.toFixed(3)}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="py-1.5">{t.ledger.metrics.stress_plot_days}</td>
-                            <td className="py-1.5 text-right">
-                              {row.fixed_rotation.stress_plot_days}
-                            </td>
-                            <td className="py-1.5 text-right font-bold text-forest">
-                              {row.neerneeti.stress_plot_days}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className="py-1.5">{t.ledger.metrics.water_beyond_need_L}</td>
-                            <td className="py-1.5 text-right">
-                              {formatLitres(row.fixed_rotation.water_beyond_need_L)}
-                            </td>
-                            <td className="py-1.5 text-right font-bold text-forest">
-                              {formatLitres(row.neerneeti.water_beyond_need_L)}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  )
-                })}
-              </div>
+              <>
+                <div className="mt-4 rounded-2xl border border-line bg-white p-4 text-xs text-muted">
+                  <p className="font-semibold text-ink">{t.ledger.tradeoffSummary}</p>
+                  <p className="mt-1.5">{t.ledger.deficitNote}</p>
+                </div>
+
+                <div className="mt-5 grid gap-4 lg:grid-cols-3">
+                  {(['normal', 'shortage', 'power_cut'] as const).map((sc) => {
+                    const row = benchmark.scenarios[sc]
+                    return (
+                      <div key={sc} className="overflow-x-auto rounded-2xl border border-line bg-white p-4">
+                        <h3 className="font-display text-lg font-bold text-forest">
+                          {t.ledger.scenarios[sc]}
+                        </h3>
+                        <table className="mt-3 w-full text-xs">
+                          <thead>
+                            <tr className="border-b border-line text-muted">
+                              <th className="py-1 text-left">Metric</th>
+                              <th className="py-1 text-right font-bold text-forest">
+                                {t.ledger.neerPolicy}
+                              </th>
+                              <th className="py-1 text-right">{t.ledger.areaPolicy}</th>
+                              <th className="py-1 text-right">{t.ledger.fixedPolicy}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-line/50">
+                            <tr>
+                              <td className="py-1.5">{t.ledger.metrics.critical_deficit_litre_days}</td>
+                              <td className="py-1.5 text-right font-bold text-forest">
+                                {formatLitres(row.neerneeti.critical_deficit_litre_days)}
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {formatLitres(row.area_proportional.critical_deficit_litre_days)}
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {formatLitres(row.fixed_rotation.critical_deficit_litre_days)}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="py-1.5">{t.ledger.metrics.critical_need_met_pct}</td>
+                              <td className="py-1.5 text-right font-bold text-forest">
+                                {row.neerneeti.critical_need_met_pct.toFixed(1)}%
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {row.area_proportional.critical_need_met_pct.toFixed(1)}%
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {row.fixed_rotation.critical_need_met_pct.toFixed(1)}%
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="py-1.5">{t.ledger.metrics.total_need_met_pct}</td>
+                              <td className="py-1.5 text-right font-bold text-forest">
+                                {row.neerneeti.total_need_met_pct.toFixed(1)}%
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {row.area_proportional.total_need_met_pct.toFixed(1)}%
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {row.fixed_rotation.total_need_met_pct.toFixed(1)}%
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="py-1.5">{t.ledger.metrics.fairness_gap}</td>
+                              <td className="py-1.5 text-right font-bold text-forest">
+                                {row.neerneeti.fairness_gap.toFixed(3)}
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {row.area_proportional.fairness_gap.toFixed(3)}
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {row.fixed_rotation.fairness_gap.toFixed(3)}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="py-1.5">{t.ledger.metrics.stress_plot_days}</td>
+                              <td className="py-1.5 text-right font-bold text-forest">
+                                {row.neerneeti.stress_plot_days}
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {row.area_proportional.stress_plot_days}
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {row.fixed_rotation.stress_plot_days}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="py-1.5">{t.ledger.metrics.water_beyond_need_L}</td>
+                              <td className="py-1.5 text-right font-bold text-forest">
+                                {formatLitres(row.neerneeti.water_beyond_need_L)}
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {formatLitres(row.area_proportional.water_beyond_need_L)}
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {formatLitres(row.fixed_rotation.water_beyond_need_L)}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="py-1.5">{t.ledger.metrics.supply_unused_L}</td>
+                              <td className="py-1.5 text-right font-bold text-forest">
+                                {formatLitres(row.neerneeti.supply_unused_L)}
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {formatLitres(row.area_proportional.supply_unused_L)}
+                              </td>
+                              <td className="py-1.5 text-right">
+                                {formatLitres(row.fixed_rotation.supply_unused_L)}
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    )
+                  })}
+                </div>
+              </>
             )}
           </div>
 
