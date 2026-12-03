@@ -207,7 +207,7 @@ export default function App() {
     <div className="min-h-screen bg-[#F7F5EF] text-[#16241F] lg:pl-[260px]">
       <TopNav route={route} onNavigate={navigate} wsStatus={wsStatus} authUser={authUser} />
       <main>
-        {route === 'land' && <BhoomiLand onNavigate={navigate} />}
+        {route === 'land' && <BhoomiLand onNavigate={navigate} onPlanDataChanged={refreshPlan} />}
         {route === 'soil' && (
           <MridaSoil
             plots={plan?.plots ?? []}
