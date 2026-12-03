@@ -80,6 +80,7 @@ from .seed import reset_database, seed_if_empty
 from .weather import get_weather
 from .bhoomi.router import router as bhoomi_router
 from .engine.soil_photo_api import router as soil_photo_router
+from .groups_router import router as groups_router
 from .ws import build_event, get_event_version, next_event_version, ws_manager
 
 @asynccontextmanager
@@ -96,6 +97,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="NeerNeeti API", version="0.2.0", lifespan=lifespan)
 app.include_router(soil_photo_router)
 app.include_router(bhoomi_router)
+app.include_router(groups_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -1373,18 +1375,37 @@ def set_farmer_status(
 
 
 @app.websocket("/ws")
-async def websocket_endpoint(websocket: WebSocket) -> None:
-    await ws_manager.connect(websocket)
+async def websocket_endpoint(
+    websocket: WebSocket,
+    group_id: str | None = None,
+    token: str | None = None,
+) -> None:
     conn = get_connection()
+    authorised_groups: set[str] | None = None
     try:
+        if group_id is not None or token is not None:
+            user = get_session_user(conn, token)
+            if not user:
+                await websocket.close(code=4401)
+                return
+            rows = conn.execute(
+                "SELECT group_id FROM borewell_memberships WHERE farmer_id = ? AND status = 'active'",
+                (user["farmer_id"],),
+            ).fetchall()
+            authorised_groups = {r["group_id"] for r in rows}
+            if group_id and group_id not in authorised_groups:
+                await websocket.close(code=4403)
+                return
+
+        await ws_manager.connect(websocket, group_ids=authorised_groups)
         version = get_event_version(conn)
         latest = conn.execute("SELECT id FROM plans ORDER BY id DESC LIMIT 1").fetchone()
         await websocket.send_json(
             build_event(
                 "hello",
-                "system",
+                group_id or "system",
                 version,
-                {"active_plan_id": latest["id"] if latest else None},
+                {"active_plan_id": latest["id"] if latest else None, "group_scoped": authorised_groups is not None},
             )
         )
     finally:
