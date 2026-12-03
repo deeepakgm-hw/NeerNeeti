@@ -95,19 +95,17 @@ export function Dashboard({
   const selectedPlot = plan?.plots.find((p) => p.id === selectedPlotId) ?? plan?.plots[0]
 
   return (
-    <div className="min-h-screen bg-white text-ink">
+    <div className="min-h-screen bg-[#F7F5EF] text-[#16241F]">
       {/* Hero */}
       <section
-        className="relative overflow-hidden rounded-b-[40px] bg-forest text-offwhite"
+        className="relative mx-4 mt-4 overflow-hidden rounded-[18px] bg-forest text-offwhite sm:mx-8 sm:mt-6"
         style={{
-          backgroundImage: `linear-gradient(90deg, rgba(10,32,22,0.92) 0%, rgba(10,32,22,0.72) 45%, rgba(10,32,22,0.2) 85%), linear-gradient(180deg, rgba(10,32,22,0.55), rgba(10,32,22,0) 35%), url(${heroImg})`,
+          backgroundImage: `linear-gradient(90deg, rgba(22,36,31,0.94) 0%, rgba(22,36,31,0.78) 50%, rgba(22,36,31,0.28) 90%), url(${heroImg})`,
           backgroundPosition: 'center 65%',
           backgroundSize: 'cover',
         }}
       >
-        <TopNav route={route} onNavigate={onNavigate} onHero wsStatus={wsStatus} authUser={authUser} />
-
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-end justify-between gap-8 px-4 pb-10 pt-10 sm:px-8 sm:pt-16">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-end justify-between gap-8 px-5 pb-10 pt-8 sm:px-8 sm:pt-12">
           <div className="max-w-2xl">
             <h1 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-6xl">
               {t.hero.title}
