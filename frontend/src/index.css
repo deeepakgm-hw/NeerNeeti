@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: Inter, 'Noto Sans Kannada', system-ui, sans-serif;
+    color: #0F1A14;
+    background-color: #FFFFFF;
+  }
+
+  h1, h2, h3 {
+    font-family: 'Bricolage Grotesque', 'Noto Sans Kannada', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 3px solid #E8B33A;
+    outline-offset: 2px;
+  }
+}
