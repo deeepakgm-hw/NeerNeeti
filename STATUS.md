@@ -1,14 +1,11 @@
 # NeerNeeti Status
 
 ## Current Step
-Step 1: Scaffold complete.
+Step 2: Pure-Python engine complete.
 
 ## What is done
-- Unpacked `design-reference/` (read-only).
-- Created `backend/` with FastAPI `/api/health`, CORS for Vite, `requirements.txt`, Python 3.14 venv, `pytest.ini`, and `tests/test_health.py` (1 passed).
-- Created `frontend/` with React, Vite, TypeScript, Tailwind CSS theme tokens (palette + Bricolage Grotesque, Inter, Noto Sans Kannada), `/api` proxy to port 8001, and copied `design-reference/assets/` into `frontend/src/assets/`.
-- Verified backend `/api/health` (`ok`), `npm run build`, and live browser rendering of NeerNeeti + EN/ಕನ್ನಡ toggle.
-- Added root `scripts.ps1`, `README.md`, and `.gitignore`.
+- Step 1: Scaffolded `backend/` (FastAPI + venv), `frontend/` (React + Vite + Tailwind + assets), `scripts.ps1`, `README.md`.
+- Step 2: Implemented pure-Python engine in `backend/app/engine/` (`crops.py`, `waterbalance.py`, `needscore.py`, `ledger.py`, `allocator.py` with OR-Tools two-stage GLOP, `scheduler.py`, `seed_village.py`) and 7 invariant tests in `backend/tests/test_engine.py` (8/8 tests passing).
 
 ## How to run
 - Backend: `.\scripts.ps1 backend` (or `cd backend && .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8001`)
@@ -16,4 +13,4 @@ Step 1: Scaffold complete.
 - Tests: `.\scripts.ps1 test`
 
 ## What is next
-- Step 2: Implement the pure-Python engine in `backend/app/engine/` and its pytest invariant suite.
+- Step 3: Build the FastAPI endpoints, SQLite persistence, and Open-Meteo weather client with cached/sample fallback.
