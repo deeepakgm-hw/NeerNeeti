@@ -34,14 +34,28 @@ cd ..
 
 ## How to run (Windows PowerShell)
 
+Open two PowerShell windows at the repository root. Start the backend in the first window and leave it running:
+
 ```powershell
-# 1. Start backend (FastAPI + SQLite on port 8001)
 .\scripts.ps1 backend
+```
 
-# 2. Start frontend (React + Vite on port 5173, proxies /api -> 8001)
+In the second window, start the frontend:
+
+```powershell
 .\scripts.ps1 frontend
+```
 
-# 3. Run backend unit & API tests
+Open [http://localhost:5173](http://localhost:5173). To verify both services are responding, run:
+
+```powershell
+Invoke-RestMethod http://localhost:8001/api/health
+Invoke-WebRequest http://localhost:5173/ | Select-Object -ExpandProperty StatusCode
+```
+
+Run the backend tests from another PowerShell window at the repository root:
+
+```powershell
 .\scripts.ps1 test
 ```
 
