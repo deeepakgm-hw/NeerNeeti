@@ -324,6 +324,21 @@ def init_db(conn: sqlite3.Connection) -> None:
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS crop_records (
+            id TEXT PRIMARY KEY,
+            parcel_id TEXT NOT NULL,
+            farmer_id TEXT NOT NULL,
+            crop_key TEXT NOT NULL,
+            variety TEXT DEFAULT '',
+            sowing_date TEXT DEFAULT '',
+            stage TEXT NOT NULL DEFAULT 'development',
+            cultivated_area_acre REAL NOT NULL,
+            irrigation_method TEXT DEFAULT 'channel',
+            season TEXT DEFAULT 'Kharif',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
         """
     )
 
