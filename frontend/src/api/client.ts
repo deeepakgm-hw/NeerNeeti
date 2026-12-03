@@ -28,6 +28,10 @@ export interface PlotPlan {
   reason_en: string
   reason_kn: string
   litres: number
+  field_litres?: number
+  conveyance_loss_L?: number
+  delivery_factor?: number
+  distance_m?: number
   slots: [number, number][]
 }
 
@@ -83,6 +87,7 @@ export interface PlanResponse {
   replan_event?: ReplanEvent
   quorum?: number
   agree_count?: number
+  tail_end_shield?: boolean
   weights?: Record<keyof NeedBreakdown, number>
   votes?: VoteEntry[]
 }
@@ -152,6 +157,7 @@ export async function getLedger(days: 7 | 14 = 14): Promise<LedgerResponse> {
 export async function updateSettings(body: {
   nudge_cap?: number
   quorum?: number
+  tail_end_shield?: boolean
 }): Promise<unknown> {
   const res = await fetch('/api/settings', {
     method: 'PUT',
