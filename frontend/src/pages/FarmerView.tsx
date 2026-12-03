@@ -1,27 +1,52 @@
-import { useState } from 'react'
-import type { PlanResponse } from '../api/client'
+import { useEffect, useState } from 'react'
+import { submitSingleVote, type AuthUser, type PlanResponse } from '../api/client'
 import { useI18n } from '../i18n'
 import { TIER_COLORS, formatLitres, formatMinutes } from '../utils/format'
 
 interface FarmerViewProps {
   plan: PlanResponse | null
+  authUser?: AuthUser | null
+  onVoteSubmitted?: () => void
 }
 
-export function FarmerView({ plan }: FarmerViewProps) {
+export function FarmerView({ plan, authUser = null, onVoteSubmitted }: FarmerViewProps) {
   const { lang, t } = useI18n()
-  const [selectedId, setSelectedId] = useState<string>('A')
+  const [selectedId, setSelectedId] = useState<string>(authUser?.plot_id || 'A')
   const [ack, setAck] = useState<'there' | 'swap' | null>(null)
+  const [voting, setVoting] = useState(false)
+  const [voteMsg, setVoteMsg] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (authUser?.role === 'farmer' && authUser.plot_id) {
+      setSelectedId(authUser.plot_id)
+    }
+  }, [authUser?.farmer_id, authUser?.plot_id, authUser?.role])
 
   if (!plan) {
     return <div className="py-16 text-center text-muted">{t.common.loading}</div>
   }
 
+  const quorum = plan.quorum ?? Math.floor(plan.plots.length / 2) + 1
   const plot = plan.plots.find((p) => p.id === selectedId) ?? plan.plots[0]
   const col = TIER_COLORS[plot.tier]
   const slotText =
     plot.slots.length > 0
       ? plot.slots.map(([a, b]) => `${formatMinutes(a)}–${formatMinutes(b)}`).join(' + ')
       : t.turns.noTurn
+
+  const handleVote = async (vote: 'agree' | 'concern') => {
+    setVoting(true)
+    setVoteMsg(null)
+    try {
+      const res = await submitSingleVote(plan.id, { plot_id: plot.id, vote, concern: '' })
+      setVoteMsg(`${res.agree_count}/${res.quorum}`)
+      onVoteSubmitted?.()
+    } catch (err) {
+      setVoteMsg(err instanceof Error ? err.message : t.common.error)
+    } finally {
+      setVoting(false)
+    }
+  }
 
   return (
     <div className="mx-auto max-w-[430px] px-4 py-8">
@@ -36,7 +61,7 @@ export function FarmerView({ plan }: FarmerViewProps) {
             }`}
           >
             {plan.status === 'confirmed'
-              ? `${t.farmerView.confirmedStatus} (${plan.agree_count ?? plan.quorum ?? 4} / ${plan.plots.length})`
+              ? `${t.farmerView.confirmedStatus} (${plan.agree_count ?? quorum} / ${plan.plots.length})`
               : t.farmerView.draftStatus}
           </span>
         </div>
@@ -150,6 +175,33 @@ export function FarmerView({ plan }: FarmerViewProps) {
             {ack === 'there' ? t.farmerView.ackThere : t.farmerView.ackSwap}
           </p>
         )}
+
+        {/* Live Sabha Vote */}
+        <div className="mt-5 border-t border-line pt-4">
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={voting}
+              onClick={() => handleVote('agree')}
+              className="min-h-[44px] rounded-pill bg-tealwater px-3 text-xs font-semibold text-white transition hover:opacity-95 disabled:opacity-60"
+            >
+              ✓ {t.addFarmer.voteAgree}
+            </button>
+            <button
+              type="button"
+              disabled={voting}
+              onClick={() => handleVote('concern')}
+              className="min-h-[44px] rounded-pill border border-clayred/40 bg-clayred/10 px-3 text-xs font-semibold text-clayred transition hover:bg-clayred/15 disabled:opacity-60"
+            >
+              ! {t.addFarmer.voteConcern}
+            </button>
+          </div>
+          {voteMsg && (
+            <p className="mt-2 text-center text-xs font-semibold text-forest">
+              Sabha: {voteMsg}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   )
