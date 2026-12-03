@@ -57,7 +57,12 @@
     "nudgeBadge": "ನ್ಯಾಯ ಬಡ್ತಿ",
     "confidence": "ವಿಶ್ವಾಸಾರ್ಹತೆ",
     "changedBadge": "ಬದಲಾವಣೆ",
-    "receiptsTitle": "ಪವರ್‌ಪಲ್ಸ್ ರಸೀದಿಗಳು"
+    "receiptsTitle": "ಪವರ್‌ಪಲ್ಸ್ ರಸೀದಿಗಳು",
+    "tailEndShield": "ಕೊನೆ-ಭಾಗದ ರಕ್ಷಣೆ",
+    "tailEndShieldOn": "ಆನ್ (ದೂರ ನಷ್ಟ ಸಕ್ರಿಯ)",
+    "tailEndShieldOff": "ಆಫ್",
+    "tailEndNote": "ಉದಾಹರಣಾತ್ಮಕ ನೀರು ನಷ್ಟ (ಕಾಲುವೆ 6%/100ಮೀ, ಪೈಪ್ 1%/100ಮೀ). ಹೊಲಕ್ಕೆ ತಲುಪಿದ ನೀರಿನಿಂದ ನ್ಯಾಯ ಅಳೆಯಲಾಗುತ್ತದೆ.",
+    "atField": "ಹೊಲದಲ್ಲಿ"
   },
   "breakdown": {
     "title": "ಅಗತ್ಯ ಅಂಕದ ವಿವರಣೆ",
