@@ -141,6 +141,7 @@ export function LeafletMap({
 
     // Channel lines from borewell to plot centroids
     mapData.plots.forEach((p) => {
+      if (!p.centroid) return
       const planPlot = planById.get(p.id)
       const litres = planPlot?.litres ?? 0
       const isFlowing = p.id === activeReceivingId && litres > 0
