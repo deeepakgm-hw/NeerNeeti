@@ -340,10 +340,23 @@ def _build_plan_payload(
     }
 
 
+@app.get("/")
+def root_status() -> dict[str, str]:
+    """Return service metadata on root path."""
+    return {"status": "ok", "service": "neerneeti", "docs": "/docs"}
+
+
+@app.get("/health")
 @app.get("/api/health")
 def health() -> dict[str, str]:
     """Return service health status."""
     return {"status": "ok", "service": "neerneeti"}
+
+
+@app.get("/favicon.ico")
+def favicon() -> Response:
+    """Avoid 404 noise when browsers request /favicon.ico from the API origin."""
+    return Response(status_code=204)
 
 
 @app.get("/api/village")
