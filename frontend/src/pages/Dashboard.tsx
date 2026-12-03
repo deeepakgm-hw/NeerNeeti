@@ -287,6 +287,23 @@ export function Dashboard({
                 <NeedScoreBreakdown plot={selectedPlot} weights={plan.weights} />
               </div>
             )}
+
+            {/* Land Map Quick Card */}
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line bg-cardbg p-6">
+              <div>
+                <h3 className="font-display text-xl font-bold text-forest">
+                  {t.map.openFromDash}
+                </h3>
+                <p className="mt-1 text-sm text-muted">{t.map.openFromDashSub}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('map')}
+                className="min-h-[48px] rounded-pill bg-forest px-6 text-sm font-semibold text-offwhite transition hover:opacity-95"
+              >
+                {t.nav.map}
+              </button>
+            </div>
           </section>
         </>
       )}
