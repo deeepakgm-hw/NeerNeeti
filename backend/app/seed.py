@@ -5,8 +5,15 @@ import json
 import sqlite3
 
 from .engine.crops import DEFAULT_POWER_WINDOWS, DEFAULT_PUMP_RATE_LPM, DEFAULT_STOCK_L
+from .engine.geo import centroid_lnglat, haversine_m, offsets_to_ring
 from .engine.needscore import DEFAULT_WEIGHTS
-from .engine.seed_village import SEED_PLOTS, build_seed_deliveries
+from .engine.seed_village import (
+    DAVANGERE_LAT,
+    DAVANGERE_LON,
+    SEED_PLOT_OFFSETS_M,
+    SEED_PLOTS,
+    build_seed_deliveries,
+)
 
 
 def seed_if_empty(conn: sqlite3.Connection) -> None:
@@ -14,6 +21,36 @@ def seed_if_empty(conn: sqlite3.Connection) -> None:
     count = conn.execute("SELECT COUNT(*) FROM plots").fetchone()[0]
     if count == 0:
         reset_database(conn)
+    else:
+        _backfill_seed_geometries(conn)
+
+
+def _backfill_seed_geometries(conn: sqlite3.Connection) -> None:
+    """Ensure existing seeded plots have geometry/centroid/distance after migration."""
+    row = conn.execute("SELECT borewell_lat, borewell_lng FROM settings WHERE id = 1").fetchone()
+    b_lat = row["borewell_lat"] if row and row["borewell_lat"] is not None else DAVANGERE_LAT
+    b_lng = row["borewell_lng"] if row and row["borewell_lng"] is not None else DAVANGERE_LON
+
+    missing = conn.execute("SELECT id FROM plots WHERE geometry IS NULL").fetchall()
+    for r in missing:
+        pid = r["id"]
+        if pid in SEED_PLOT_OFFSETS_M:
+            e1, e2, n1, n2 = SEED_PLOT_OFFSETS_M[pid]
+            ring = offsets_to_ring(b_lat, b_lng, e1, e2, n1, n2)
+            c_lng, c_lat = centroid_lnglat(ring)
+            dist_m = round(haversine_m(b_lat, b_lng, c_lat, c_lng), 1)
+            geojson = json.dumps({"type": "Polygon", "coordinates": [ring]})
+            conn.execute(
+                """
+                UPDATE plots
+                SET geometry = ?, centroid_lat = ?, centroid_lng = ?, distance_m = ?,
+                    conveyance_type = 'channel', geometry_source = 'seed'
+                WHERE id = ?
+                """,
+                (geojson, c_lat, c_lng, dist_m, pid),
+            )
+    if missing:
+        conn.commit()
 
 
 def reset_database(conn: sqlite3.Connection) -> None:
@@ -31,12 +68,18 @@ def reset_database(conn: sqlite3.Connection) -> None:
     )
 
     for p in SEED_PLOTS:
+        e1, e2, n1, n2 = SEED_PLOT_OFFSETS_M[p.id]
+        ring = offsets_to_ring(DAVANGERE_LAT, DAVANGERE_LON, e1, e2, n1, n2)
+        c_lng, c_lat = centroid_lnglat(ring)
+        dist_m = round(haversine_m(DAVANGERE_LAT, DAVANGERE_LON, c_lat, c_lng), 1)
+        geojson = json.dumps({"type": "Polygon", "coordinates": [ring]})
         conn.execute(
             """
             INSERT INTO plots (
                 id, farmer, crop_key, area_acre, soil_key, stage,
-                dr_mm, days_since_last_irrigation, input_source, reading_age_hours, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                dr_mm, days_since_last_irrigation, input_source, reading_age_hours, updated_at,
+                geometry, centroid_lat, centroid_lng, distance_m, conveyance_type, geometry_source
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 p.id,
@@ -50,6 +93,12 @@ def reset_database(conn: sqlite3.Connection) -> None:
                 p.input_source,
                 p.reading_age_hours,
                 now_iso,
+                geojson,
+                c_lat,
+                c_lng,
+                dist_m,
+                "channel",
+                "seed",
             ),
         )
 
@@ -57,8 +106,9 @@ def reset_database(conn: sqlite3.Connection) -> None:
         """
         INSERT INTO settings (
             id, weight_m, weight_g, weight_c, weight_r, weight_t,
-            nudge_cap, pump_rate_lpm, windows_json, stock_L, quorum
-        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            nudge_cap, pump_rate_lpm, windows_json, stock_L, quorum,
+            borewell_lat, borewell_lng, borewell_label
+        ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             DEFAULT_WEIGHTS["M"],
@@ -71,6 +121,9 @@ def reset_database(conn: sqlite3.Connection) -> None:
             json.dumps([list(w) for w in DEFAULT_POWER_WINDOWS]),
             DEFAULT_STOCK_L,
             4,
+            DAVANGERE_LAT,
+            DAVANGERE_LON,
+            "Shared Borewell",
         ),
     )
 
