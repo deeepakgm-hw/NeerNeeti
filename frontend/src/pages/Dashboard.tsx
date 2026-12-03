@@ -276,22 +276,6 @@ export function Dashboard({
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={() => onNavigate('field')}
-                className="min-h-[44px] rounded-pill border border-line bg-white px-4 text-xs font-semibold text-ink hover:border-forest"
-              >
-                {t.nav.field}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onNavigate('ledger')}
-                className="min-h-[44px] rounded-pill border border-line bg-white px-4 text-xs font-semibold text-ink hover:border-forest"
-              >
-                {t.nav.ledger}
-              </button>
-
               {plan.tail_end_shield && (
                 <span className="text-xs text-muted">{t.turns.tailEndNote}</span>
               )}
