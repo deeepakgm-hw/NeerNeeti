@@ -1,15 +1,15 @@
 # NeerNeeti Status
 
 ## Current Step
-Task 1 (Land Map "Jala-Naksha") complete on branch `feat/land-map` (tagged `land-map-done`).
+Task 2 (Tail-End Shield) complete on branch `feat/tail-end-shield`.
 
 ## What is done
-- Task 0B: Honest benchmark metrics, 3-policy comparison, hardcoded UI fixes, Playwright E2E.
-- Task 1 (Stages M1–M4):
-  - M1 Backend: `geo.py`, `test_geo.py`, idempotent `db.py` migration, `seed.py` Davangere farmland polygons, `GET /api/map`, `PUT /api/borewell`, `POST /api/plots/{id}/polygon`, `POST /api/plots`, `test_map_api.py` (28/28 pytest passing).
-  - M2 Static Map: `LeafletMap.tsx` (OSM tiles + 3-error/offline CSS grid fallback, SVG borewell, tier polygons + stroke patterns, channel lines), `PlotDetailPanel.tsx`, `/map` route & `TopNav` tab.
-  - M3 Flow & Time Slider: animated channel dashes (`prefers-reduced-motion` aware), `06:00–20:00` 5-min slider with Play/Pause (`1 hr / 3s`), `Plan time` panel, shared `ScenarioToggle` + receipts.
-  - M4 Tools & Polish: `"Set borewell here"` + `"Reset village location"`, `"Draw field"` bonus tool (`@turf/area`), legend, accessible `"Plots near the borewell"` list, `land_map.spec.ts` + `demo_path.spec.ts` (2/2 Playwright passing), `README.md`, `PRE_DEMO_CHECKLIST.md`.
+- Task 0B & Task 1 (`feat/land-map` merged into `main` and pushed to `origin/main`).
+- Task 2 (Tail-End Shield):
+  - `backend/app/engine/conveyance.py`: illustrative conveyance-loss model (`channel`: 6%/100m capped at 35%, `pipe`: 1%/100m capped at 10%).
+  - `db.py`, `seed.py`, `schemas.py`, `main.py`: `tail_end_shield` setting (default Off), pump-head demand compensation (`demand_L / delivery_factor`), and `field_litres` / `conveyance_loss_L` on plan plots.
+  - `test_conveyance.py`: unit & API tests for conveyance loss and toggle (30/30 pytest passing).
+  - Frontend (`client.ts`, `en.json`, `kn.json`, `TurnList.tsx`, `SabhaMode.tsx`, `Dashboard.tsx`): Tail-End Shield toggle, `"At field"` loss chip, and `field_litres` default in Deliver form.
 
 ## How to run
 - One-command demo start: `.\start-demo.ps1`
