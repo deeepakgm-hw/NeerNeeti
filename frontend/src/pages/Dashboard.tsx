@@ -1,21 +1,23 @@
 import { useState } from 'react'
 import heroImg from '../assets/2e3b901b0c8f32292eba9e42c31f152b.jpg'
-import { replanPlan, resetDemo, type PlanResponse } from '../api/client'
+import { resetDemo, type PlanResponse } from '../api/client'
 import { NeedScoreBreakdown } from '../components/NeedScoreBreakdown'
 import { SabhaLoop } from '../components/SabhaLoop'
+import { ScenarioToggle, type ScenarioKey } from '../components/ScenarioToggle'
 import { TopNav, type RouteKey } from '../components/TopNav'
 import { TurnList } from '../components/TurnList'
 import { WaterClock } from '../components/WaterClock'
-import { DEMO_SCENARIOS } from '../constants/scenarios'
 import { useI18n } from '../i18n'
 import { formatMinutes } from '../utils/format'
 
 interface DashboardProps {
   route: RouteKey
   onNavigate: (r: RouteKey) => void
-  basePlan: PlanResponse | null
   plan: PlanResponse | null
-  setPlan: (p: PlanResponse) => void
+  scenario: ScenarioKey
+  replanning: boolean
+  replanError: string | null
+  onPickScenario: (sc: ScenarioKey) => void
   loading: boolean
   error: string | null
   onRetry: () => void
@@ -24,67 +26,32 @@ interface DashboardProps {
 export function Dashboard({
   route,
   onNavigate,
-  basePlan,
   plan,
-  setPlan,
+  scenario,
+  replanning,
+  replanError,
+  onPickScenario,
   loading,
   error: loadError,
   onRetry,
 }: DashboardProps) {
   const { lang, t } = useI18n()
-  const [replanning, setReplanning] = useState(false)
   const [resetting, setResetting] = useState(false)
-  const [replanError, setReplanError] = useState<string | null>(null)
+  const [resetError, setResetError] = useState<string | null>(null)
   const [selectedPlotId, setSelectedPlotId] = useState<string>('A')
-  const [scenario, setScenario] = useState<'normal' | 'shortage' | 'cut'>('normal')
 
-  const error = replanError ?? loadError
+  const error = resetError ?? replanError ?? loadError
 
   const handleReset = async () => {
     setResetting(true)
-    setReplanError(null)
+    setResetError(null)
     try {
       await resetDemo()
-      setScenario('normal')
       onRetry()
     } catch (err) {
-      setReplanError(err instanceof Error ? err.message : t.common.error)
+      setResetError(err instanceof Error ? err.message : t.common.error)
     } finally {
       setResetting(false)
-    }
-  }
-
-  const pickScenario = async (sc: 'normal' | 'shortage' | 'cut') => {
-    setScenario(sc)
-    if (!basePlan) return
-    if (sc === 'normal') {
-      setPlan(basePlan)
-      setReplanError(null)
-      return
-    }
-    setReplanning(true)
-    setReplanError(null)
-    try {
-      const nextPlan =
-        sc === 'shortage'
-          ? await replanPlan(basePlan.id, {
-              type: 'shortage',
-              params: { pct: DEMO_SCENARIOS.shortage.pct },
-              at_time_min: DEMO_SCENARIOS.shortage.atTimeMin,
-            })
-          : await replanPlan(basePlan.id, {
-              type: 'power_cut',
-              params: {
-                cut_start_min: DEMO_SCENARIOS.powerCut.cutStartMin,
-                cut_end_min: DEMO_SCENARIOS.powerCut.cutEndMin,
-              },
-              at_time_min: DEMO_SCENARIOS.powerCut.atTimeMin,
-            })
-      setPlan(nextPlan)
-    } catch (err) {
-      setReplanError(err instanceof Error ? err.message : t.common.error)
-    } finally {
-      setReplanning(false)
     }
   }
 
@@ -114,31 +81,12 @@ export function Dashboard({
           </div>
 
           <div className="flex flex-col items-start gap-2 sm:items-end">
-            <div
-              role="group"
-              aria-label={t.hero.scenarioLabel}
-              className="flex flex-wrap gap-2 rounded-pill bg-white/10 p-2"
-            >
-              {(['normal', 'shortage', 'cut'] as const).map((sc) => {
-                const active = scenario === sc
-                return (
-                  <button
-                    key={sc}
-                    type="button"
-                    aria-pressed={active}
-                    disabled={replanning || !basePlan}
-                    onClick={() => pickScenario(sc)}
-                    className={`min-h-[44px] rounded-pill px-5 text-sm font-semibold transition ${
-                      active
-                        ? 'bg-offwhite text-forest'
-                        : 'bg-transparent text-offwhite hover:bg-white/10'
-                    }`}
-                  >
-                    {t.hero.scenarios[sc]}
-                  </button>
-                )
-              })}
-            </div>
+            <ScenarioToggle
+              scenario={scenario}
+              disabled={replanning || !plan}
+              onPick={onPickScenario}
+              variant="hero"
+            />
           </div>
         </div>
 
