@@ -126,7 +126,13 @@
       "normal": "Normal",
       "shortage": "30% Shortage",
       "power_cut": "Power cut"
-    }
+    },
+    "passbookTitle": "Tamper-evident Passbook (SHA-256)",
+    "passbookNote": "Tamper-evident SHA-256 hash chain — not tamper-proof, not a blockchain.",
+    "passbookValid": "Hash chain intact",
+    "passbookBroken": "Tamper detected at entry",
+    "verifyChain": "Verify chain",
+    "tamperDemo": "DEMO-ONLY: Simulate tamper"
   },
   "field": {
     "title": "Touch the soil",
