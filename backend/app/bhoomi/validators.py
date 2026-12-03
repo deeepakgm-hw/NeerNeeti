@@ -171,7 +171,7 @@ def _check_area_sanity(
     Verify extracted plot_area is within plausible real-world bounds.
     Bounds are configurable via field_rules.yaml (area_min_acres / area_max_acres).
     """
-    from field_extractor import parse_area_to_acres  # local import avoids circular
+    from .field_extractor import parse_area_to_acres  # local import avoids circular
 
     raw_area = fields.get("plot_area")
     if not raw_area:
@@ -266,7 +266,7 @@ def _check_area_discrepancy(
 
     Rule: describe as "Potential inconsistency detected" — never claim fraud or AI detection.
     """
-    from field_extractor import parse_area_to_acres  # local import avoids circular
+    from .field_extractor import parse_area_to_acres  # local import avoids circular
 
     raw_area = fields.get("plot_area")
     if not raw_area:
