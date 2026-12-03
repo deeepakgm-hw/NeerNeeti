@@ -89,8 +89,13 @@ export function PlotDetailPanel({
         <div className="rounded-xl bg-cardbg p-3">
           <div className="text-muted">{t.map.distanceLabel}</div>
           <div className="mt-0.5 font-display text-base font-bold text-ink">
-            {mapPlot.distance_m} m
+            {mapPlot.distance_m !== null ? `${mapPlot.distance_m} m` : '—'}
           </div>
+          {mapPlot.unmapped && (
+            <div className="mt-0.5 text-[11px] font-semibold text-amber-700">
+              {t.addFarmer.unmappedBadge}
+            </div>
+          )}
         </div>
         <div className="rounded-xl bg-cardbg p-3">
           <div className="text-muted">{t.map.allocatedLabel}</div>
