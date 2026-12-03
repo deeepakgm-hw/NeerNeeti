@@ -250,3 +250,31 @@ export async function resetDemo(): Promise<{ status: string }> {
   if (!res.ok) throw new Error(`Failed to reset demo data (${res.status})`)
   return res.json()
 }
+
+export interface MapPlot {
+  id: string
+  farmer: string
+  crop: string
+  crop_en: string
+  crop_kn: string
+  stage: string
+  area_acre: number
+  geometry: { type: 'Polygon'; coordinates: number[][][] } | null
+  centroid: { lat: number; lng: number }
+  distance_m: number
+  conveyance_type: 'channel' | 'pipe'
+  geometry_source: 'seed' | 'user'
+  far_from_borewell: boolean
+}
+
+export interface MapResponse {
+  borewell: { lat: number; lng: number; label: string }
+  plots: MapPlot[]
+  bounds: [[number, number], [number, number]]
+}
+
+export async function getMap(): Promise<MapResponse> {
+  const res = await fetch('/api/map')
+  if (!res.ok) throw new Error(`Failed to load map (${res.status})`)
+  return res.json()
+}
