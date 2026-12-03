@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import json
 import sqlite3
 
+from .auth import hash_pin
 from .engine.crops import DEFAULT_POWER_WINDOWS, DEFAULT_PUMP_RATE_LPM, DEFAULT_STOCK_L
 from .engine.geo import centroid_lnglat, haversine_m, offsets_to_ring
 from .engine.needscore import DEFAULT_WEIGHTS
@@ -25,6 +26,39 @@ def seed_if_empty(conn: sqlite3.Connection) -> None:
     else:
         _backfill_seed_geometries(conn)
         _backfill_delivery_hashes(conn)
+        _backfill_farmers(conn)
+
+
+def _backfill_farmers(conn: sqlite3.Connection) -> None:
+    """Idempotently ensure coordinator and farmer rows exist for legacy plots."""
+    now_iso = datetime.now(timezone.utc).isoformat()
+    coord = conn.execute("SELECT id FROM farmers WHERE id = 'COORD-1'").fetchone()
+    if not coord:
+        conn.execute(
+            """
+            INSERT INTO farmers (id, name, phone, pin_hash, role, status, notes, created_at)
+            VALUES (?, ?, ?, ?, 'coordinator', 'active', 'Demo Water Coordinator', ?)
+            """,
+            ("COORD-1", "Water Coordinator", "", hash_pin("0000"), now_iso),
+        )
+    rows = conn.execute("SELECT id, farmer, farmer_id, status FROM plots ORDER BY id").fetchall()
+    for r in rows:
+        if not r["farmer_id"]:
+            fid = f"F-{r['id']}"
+            existing_f = conn.execute("SELECT id FROM farmers WHERE id = ?", (fid,)).fetchone()
+            if not existing_f:
+                conn.execute(
+                    """
+                    INSERT INTO farmers (id, name, phone, pin_hash, role, status, notes, created_at)
+                    VALUES (?, ?, '', ?, 'farmer', ?, '', ?)
+                    """,
+                    (fid, r["farmer"], hash_pin("1234"), r["status"] or "active", now_iso),
+                )
+            conn.execute("UPDATE plots SET farmer_id = ? WHERE id = ?", (fid, r["id"]))
+    conn.execute(
+        "INSERT OR IGNORE INTO app_meta (key, value) VALUES ('event_version', '0')"
+    )
+    conn.commit()
 
 
 def _backfill_delivery_hashes(conn: sqlite3.Connection) -> None:
@@ -60,7 +94,9 @@ def _backfill_seed_geometries(conn: sqlite3.Connection) -> None:
     b_lat = row["borewell_lat"] if row and row["borewell_lat"] is not None else DAVANGERE_LAT
     b_lng = row["borewell_lng"] if row and row["borewell_lng"] is not None else DAVANGERE_LON
 
-    missing = conn.execute("SELECT id FROM plots WHERE geometry IS NULL").fetchall()
+    missing = conn.execute(
+        "SELECT id FROM plots WHERE geometry IS NULL AND geometry_source = 'seed'"
+    ).fetchall()
     for r in missing:
         pid = r["id"]
         if pid in SEED_PLOT_OFFSETS_M:
@@ -87,16 +123,37 @@ def reset_database(conn: sqlite3.Connection) -> None:
     now_iso = datetime.now(timezone.utc).isoformat()
     conn.executescript(
         """
+        DELETE FROM sessions;
         DELETE FROM votes;
         DELETE FROM plans;
         DELETE FROM soil_updates;
         DELETE FROM deliveries;
         DELETE FROM plots;
+        DELETE FROM farmers;
         DELETE FROM settings;
         """
     )
+    conn.execute(
+        "INSERT OR IGNORE INTO app_meta (key, value) VALUES ('event_version', '0')"
+    )
+
+    conn.execute(
+        """
+        INSERT INTO farmers (id, name, phone, pin_hash, role, status, notes, created_at)
+        VALUES (?, ?, ?, ?, 'coordinator', 'active', 'Demo Water Coordinator', ?)
+        """,
+        ("COORD-1", "Water Coordinator", "", hash_pin("0000"), now_iso),
+    )
 
     for p in SEED_PLOTS:
+        farmer_id = f"F-{p.id}"
+        conn.execute(
+            """
+            INSERT INTO farmers (id, name, phone, pin_hash, role, status, notes, created_at)
+            VALUES (?, ?, '', ?, 'farmer', 'active', '', ?)
+            """,
+            (farmer_id, p.farmer, hash_pin("1234"), now_iso),
+        )
         e1, e2, n1, n2 = SEED_PLOT_OFFSETS_M[p.id]
         ring = offsets_to_ring(DAVANGERE_LAT, DAVANGERE_LON, e1, e2, n1, n2)
         c_lng, c_lat = centroid_lnglat(ring)
@@ -107,8 +164,9 @@ def reset_database(conn: sqlite3.Connection) -> None:
             INSERT INTO plots (
                 id, farmer, crop_key, area_acre, soil_key, stage,
                 dr_mm, days_since_last_irrigation, input_source, reading_age_hours, updated_at,
-                geometry, centroid_lat, centroid_lng, distance_m, conveyance_type, geometry_source
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                geometry, centroid_lat, centroid_lng, distance_m, conveyance_type, geometry_source,
+                farmer_id, status, distance_source
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 'geometry')
             """,
             (
                 p.id,
@@ -128,6 +186,7 @@ def reset_database(conn: sqlite3.Connection) -> None:
                 dist_m,
                 "channel",
                 "seed",
+                farmer_id,
             ),
         )
 
