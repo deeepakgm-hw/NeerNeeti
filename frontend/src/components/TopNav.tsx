@@ -46,10 +46,12 @@ export function TopNav({
     { key: 'land', label: t.vm.nav.land, aliases: ['map'] },
     { key: 'soil', label: t.vm.nav.soil, aliases: ['field'] },
     { key: 'crops', label: t.vm.nav.crops },
-    { key: 'water', label: t.vm.nav.water, aliases: ['sabha', 'farmer'] },
+    { key: 'water', label: t.vm.nav.water, aliases: ['sabha'] },
+    { key: 'farmer', label: t.nav.farmer },
+    { key: 'share', label: t.nav.share },
     { key: 'climate', label: t.vm.nav.climate },
     { key: 'services', label: t.vm.nav.services },
-    { key: 'reports', label: t.vm.nav.reports, aliases: ['ledger', 'share'] },
+    { key: 'reports', label: t.vm.nav.reports, aliases: ['ledger'] },
     { key: 'settings', label: t.vm.nav.settings, aliases: ['about', 'login'] },
   ]
 
