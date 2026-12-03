@@ -6,6 +6,7 @@ import { SabhaLoop } from '../components/SabhaLoop'
 import { TopNav, type RouteKey } from '../components/TopNav'
 import { TurnList } from '../components/TurnList'
 import { WaterClock } from '../components/WaterClock'
+import { DEMO_SCENARIOS } from '../constants/scenarios'
 import { useI18n } from '../i18n'
 import { formatMinutes } from '../utils/format'
 
@@ -68,13 +69,16 @@ export function Dashboard({
         sc === 'shortage'
           ? await replanPlan(basePlan.id, {
               type: 'shortage',
-              params: { pct: 0.3 },
-              at_time_min: 485,
+              params: { pct: DEMO_SCENARIOS.shortage.pct },
+              at_time_min: DEMO_SCENARIOS.shortage.atTimeMin,
             })
           : await replanPlan(basePlan.id, {
               type: 'power_cut',
-              params: { cut_start_min: 485, cut_end_min: 510 },
-              at_time_min: 485,
+              params: {
+                cut_start_min: DEMO_SCENARIOS.powerCut.cutStartMin,
+                cut_end_min: DEMO_SCENARIOS.powerCut.cutEndMin,
+              },
+              at_time_min: DEMO_SCENARIOS.powerCut.atTimeMin,
             })
       setPlan(nextPlan)
     } catch (err) {
@@ -280,7 +284,7 @@ export function Dashboard({
 
             {selectedPlot && (
               <div className="mt-8">
-                <NeedScoreBreakdown plot={selectedPlot} />
+                <NeedScoreBreakdown plot={selectedPlot} weights={plan.weights} />
               </div>
             )}
           </section>
