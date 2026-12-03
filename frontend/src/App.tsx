@@ -177,7 +177,8 @@ export default function App() {
 
   if (route === 'dashboard' || route === 'water') {
     return (
-      <>
+      <div className="min-h-screen bg-[#F7F5EF] text-[#16241F] lg:pl-[260px]">
+        <TopNav route={route} onNavigate={navigate} wsStatus={wsStatus} authUser={authUser} />
         <Dashboard
           route={route}
           onNavigate={navigate}
@@ -198,15 +199,13 @@ export default function App() {
           onClose={() => setAddFarmerOpen(false)}
           onCreated={refreshPlan}
         />
-      </>
+      </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-offwhite text-ink">
-      <div className="bg-forest">
-        <TopNav route={route} onNavigate={navigate} wsStatus={wsStatus} authUser={authUser} />
-      </div>
+    <div className="min-h-screen bg-[#F7F5EF] text-[#16241F] lg:pl-[260px]">
+      <TopNav route={route} onNavigate={navigate} wsStatus={wsStatus} authUser={authUser} />
       <main>
         {route === 'land' && <BhoomiLand onNavigate={navigate} />}
         {route === 'soil' && (
