@@ -7,6 +7,8 @@ __pycache__/
 *.db
 *.sqlite3
 backend/app/weather_cache.json
+backend/app/data/
+backend/data/
 
 # Node
 frontend/node_modules/
