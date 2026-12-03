@@ -31,6 +31,7 @@ from .engine.ledger import (
     compute_received_ratios,
 )
 from .engine.needscore import compute_needscore
+from .engine.passbook import GENESIS_HASH, compute_delivery_hash, verify_hash_chain
 from .engine.replan import replan_from_event
 from .engine.scheduler import compute_supply_cap_L, schedule_turns
 from .engine.soil_input import soil_input_to_depletion
@@ -468,16 +469,71 @@ def log_deliveries(
     conn: sqlite3.Connection = Depends(get_db),
 ) -> dict[str, Any]:
     date_str = body.date or datetime.now(timezone.utc).date().isoformat()
+    last_row = conn.execute(
+        "SELECT entry_hash FROM deliveries ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    prev_hash = str(last_row["entry_hash"]) if last_row and last_row["entry_hash"] else GENESIS_HASH
+
     for item in body.items:
+        entry_hash = compute_delivery_hash(
+            prev_hash=prev_hash,
+            date=date_str,
+            plot_id=item.plot_id,
+            requested_L=item.requested_L,
+            allocated_L=item.allocated_L,
+            delivered_L=item.delivered_L,
+            note=item.note,
+        )
         conn.execute(
             """
-            INSERT INTO deliveries (date, plot_id, requested_L, allocated_L, delivered_L, note)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO deliveries (date, plot_id, requested_L, allocated_L, delivered_L, note, prev_hash, entry_hash)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (date_str, item.plot_id, item.requested_L, item.allocated_L, item.delivered_L, item.note),
+            (
+                date_str,
+                item.plot_id,
+                item.requested_L,
+                item.allocated_L,
+                item.delivered_L,
+                item.note,
+                prev_hash,
+                entry_hash,
+            ),
         )
+        prev_hash = entry_hash
     conn.commit()
-    return {"status": "ok", "logged": len(body.items), "date": date_str}
+    return {"status": "ok", "logged": len(body.items), "date": date_str, "latest_hash": prev_hash}
+
+
+@app.get("/api/passbook/verify")
+def verify_passbook(conn: sqlite3.Connection = Depends(get_db)) -> dict[str, Any]:
+    rows = [
+        dict(r)
+        for r in conn.execute("SELECT * FROM deliveries ORDER BY id ASC").fetchall()
+    ]
+    return verify_hash_chain(rows)
+
+
+@app.post("/api/passbook/tamper-demo")
+def tamper_demo_passbook(conn: sqlite3.Connection = Depends(get_db)) -> dict[str, Any]:
+    """DEMO-ONLY endpoint: alter one historical delivery without updating its hash."""
+    target = conn.execute(
+        "SELECT id, plot_id, delivered_L FROM deliveries ORDER BY id DESC LIMIT 1 OFFSET 5"
+    ).fetchone()
+    if not target:
+        target = conn.execute(
+            "SELECT id, plot_id, delivered_L FROM deliveries ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    if not target:
+        raise HTTPException(status_code=404, detail="No deliveries to tamper")
+
+    new_val = float(target["delivered_L"]) + 2500.0
+    conn.execute(
+        "UPDATE deliveries SET delivered_L = ?, note = 'DEMO TAMPERED' WHERE id = ?",
+        (new_val, target["id"]),
+    )
+    conn.commit()
+    return {"status": "tampered_demo_only", "row_id": target["id"], "plot_id": target["plot_id"]}
 
 
 @app.get("/api/ledger")
