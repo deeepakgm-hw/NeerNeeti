@@ -107,3 +107,61 @@ export async function replanPlan(
   }
   return res.json()
 }
+
+export interface LedgerPot {
+  plot_id: string
+  farmer: string
+  crop_key: string
+  received_ratio: number
+  debt: number
+  nudge: number
+}
+
+export interface LedgerResponse {
+  days: 7 | 14
+  nudge_cap: number
+  fairness_gap: number
+  pots: LedgerPot[]
+  daily_strip: { date: string; ratios: Record<string, number> }[]
+  deliveries: {
+    date: string
+    plot_id: string
+    requested_L: number
+    allocated_L: number
+    delivered_L: number
+    note: string
+  }[]
+}
+
+export async function getLedger(days: 7 | 14 = 14): Promise<LedgerResponse> {
+  const res = await fetch(`/api/ledger?days=${days}`)
+  if (!res.ok) throw new Error(`Failed to load ledger (${res.status})`)
+  return res.json()
+}
+
+export async function updateSettings(body: {
+  nudge_cap?: number
+  quorum?: number
+}): Promise<unknown> {
+  const res = await fetch('/api/settings', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error(`Failed to update settings (${res.status})`)
+  return res.json()
+}
+
+export async function postSoilUpdate(body: {
+  plot_id: string
+  choice?: 'crumbles' | 'loose_ball' | 'sticky'
+  probe_moisture_pct?: number
+}): Promise<{ plot_id: string; dr_mm: number; input_source: string; confidence: string }> {
+  const res = await fetch('/api/soil-update', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error(`Failed to save soil update (${res.status})`)
+  return res.json()
+}

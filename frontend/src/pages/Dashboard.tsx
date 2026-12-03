@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import heroImg from '../assets/2e3b901b0c8f32292eba9e42c31f152b.jpg'
-import { createPlan, replanPlan, type PlanResponse } from '../api/client'
+import { replanPlan, type PlanResponse } from '../api/client'
 import { NeedScoreBreakdown } from '../components/NeedScoreBreakdown'
 import { SabhaLoop } from '../components/SabhaLoop'
 import { TopNav, type RouteKey } from '../components/TopNav'
@@ -12,47 +12,42 @@ import { formatMinutes } from '../utils/format'
 interface DashboardProps {
   route: RouteKey
   onNavigate: (r: RouteKey) => void
+  basePlan: PlanResponse | null
+  plan: PlanResponse | null
+  setPlan: (p: PlanResponse) => void
+  loading: boolean
+  error: string | null
+  onRetry: () => void
 }
 
-export function Dashboard({ route, onNavigate }: DashboardProps) {
+export function Dashboard({
+  route,
+  onNavigate,
+  basePlan,
+  plan,
+  setPlan,
+  loading,
+  error: loadError,
+  onRetry,
+}: DashboardProps) {
   const { lang, t } = useI18n()
-  const [basePlan, setBasePlan] = useState<PlanResponse | null>(null)
-  const [plan, setPlan] = useState<PlanResponse | null>(null)
-  const [loading, setLoading] = useState(true)
   const [replanning, setReplanning] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [replanError, setReplanError] = useState<string | null>(null)
   const [selectedPlotId, setSelectedPlotId] = useState<string>('A')
   const [scenario, setScenario] = useState<'normal' | 'shortage' | 'cut'>('normal')
 
-  const loadPlan = () => {
-    setLoading(true)
-    setError(null)
-    createPlan(14)
-      .then((data) => {
-        setBasePlan(data)
-        setPlan(data)
-        setScenario('normal')
-        if (data.plots.length > 0) {
-          setSelectedPlotId(data.plots[0].id)
-        }
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : t.common.error))
-      .finally(() => setLoading(false))
-  }
-
-  useEffect(() => {
-    loadPlan()
-  }, [])
+  const error = replanError ?? loadError
 
   const pickScenario = async (sc: 'normal' | 'shortage' | 'cut') => {
     setScenario(sc)
     if (!basePlan) return
     if (sc === 'normal') {
       setPlan(basePlan)
+      setReplanError(null)
       return
     }
     setReplanning(true)
-    setError(null)
+    setReplanError(null)
     try {
       const nextPlan =
         sc === 'shortage'
@@ -68,7 +63,7 @@ export function Dashboard({ route, onNavigate }: DashboardProps) {
             })
       setPlan(nextPlan)
     } catch (err) {
-      setError(err instanceof Error ? err.message : t.common.error)
+      setReplanError(err instanceof Error ? err.message : t.common.error)
     } finally {
       setReplanning(false)
     }
@@ -159,7 +154,7 @@ export function Dashboard({ route, onNavigate }: DashboardProps) {
           <p className="font-semibold text-clayred">{error}</p>
           <button
             type="button"
-            onClick={loadPlan}
+            onClick={onRetry}
             className="mt-4 min-h-[44px] rounded-pill bg-forest px-6 text-sm font-semibold text-offwhite"
           >
             {t.common.retry}

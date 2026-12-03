@@ -75,6 +75,61 @@
       { "kn": "ವಿತರಣೆ", "title": "Deliver", "desc": "Log the litres actually pumped. It feeds tomorrow's fairness." }
     ]
   },
+  "ledger": {
+    "title": "FairShare Ledger",
+    "subtitle": "Share of requested water each farmer received. Low pots earn a small, capped nudge—never ahead of a Critical crop.",
+    "days7": "Last 7 days",
+    "days14": "Last 14 days",
+    "nudgeCap": "Nudge cap",
+    "fairnessGap": "Fairness gap",
+    "received": "received",
+    "nudge": "nudge",
+    "stripTitle": "Daily received ratio strip",
+    "logTitle": "Delivery log (sample data)",
+    "date": "Date",
+    "plot": "Plot",
+    "requested": "Requested",
+    "allocated": "Allocated",
+    "delivered": "Delivered",
+    "note": "Note",
+    "benchmarkTitle": "30-day Benchmark",
+    "benchmarkEmpty": "No benchmark run yet. Simulation results will appear here in Step 8.",
+    "runBenchmark": "Run benchmark (coming in Step 8)"
+  },
+  "field": {
+    "title": "Touch the soil",
+    "subtitle": "Pick a plot, squeeze a handful of soil, and tap what you feel. No sensor required.",
+    "selectPlot": "Choose plot",
+    "choices": {
+      "crumbles": { "title": "Crumbles / Dry", "sub": "Falls apart easily (1.0 × RAW · Medium confidence)" },
+      "loose_ball": { "title": "Loose ball / Moist", "sub": "Holds shape lightly (0.5 × RAW · Medium confidence)" },
+      "sticky": { "title": "Sticky / Wet", "sub": "Sticks together, wet sheen (0.1 × RAW · Medium confidence)" }
+    },
+    "probeLabel": "Optional probe moisture (%)",
+    "probePlaceholder": "e.g. 21.5 (gives High confidence)",
+    "save": "Save & refresh plan",
+    "savedMsg": "Updated! Plan refreshed.",
+    "backToDash": "View updated plan"
+  },
+  "farmerView": {
+    "title": "Farmer View",
+    "selectFarmer": "Select farmer",
+    "yourTurn": "Your turn today",
+    "windowStrip": "Position in pump windows",
+    "planStatus": "Plan status",
+    "draftStatus": "Draft (awaiting Sabha confirmation)",
+    "confirmedStatus": "Confirmed by Sabha",
+    "illBeThere": "I'll be there",
+    "needSwap": "I cannot make it, ask for a swap",
+    "ackThere": "Marked: You confirmed you will be at the valve.",
+    "ackSwap": "Swap request noted for the Sabha coordinator."
+  },
+  "shareCard": {
+    "title": "WhatsApp Share Card",
+    "subtitle": "Bilingual Kannada & English schedule card ready to share with the farmer group.",
+    "downloadPng": "Download PNG",
+    "disclaimer": "Illustrative plan · Decision support only · NeerNeeti recommends, the Sabha decides."
+  },
   "common": {
     "loading": "Loading plan...",
     "error": "Could not load plan from backend.",

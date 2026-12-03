@@ -102,3 +102,16 @@ def test_ledger_and_weather(client: TestClient) -> None:
     assert len(l7.json()["pots"]) == 6
     savitha = next(p for p in l7.json()["pots"] if p["plot_id"] == "D")
     assert savitha["nudge"] > 0
+
+
+def test_nudge_cap_change_updates_next_plan(client: TestClient) -> None:
+    client.put("/api/settings", json={"nudge_cap": 0.0})
+    p0 = client.post("/api/plan").json()
+    d0 = next(p for p in p0["plots"] if p["id"] == "D")
+    assert d0["nudge"] == 0.0
+
+    client.put("/api/settings", json={"nudge_cap": 0.15})
+    p15 = client.post("/api/plan").json()
+    d15 = next(p for p in p15["plots"] if p["id"] == "D")
+    assert d15["nudge"] > d0["nudge"]
+    assert d15["priority"] > d0["priority"]

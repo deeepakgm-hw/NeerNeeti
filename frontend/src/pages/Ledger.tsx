@@ -1,0 +1,252 @@
+import { useEffect, useState } from 'react'
+import { getLedger, updateSettings, type LedgerResponse } from '../api/client'
+import { useI18n } from '../i18n'
+import { formatLitres } from '../utils/format'
+
+interface LedgerProps {
+  onPlanDataChanged: () => Promise<void>
+}
+
+const CAP_OPTIONS = [0, 0.04, 0.08, 0.15]
+
+export function Ledger({ onPlanDataChanged }: LedgerProps) {
+  const { t } = useI18n()
+  const [days, setDays] = useState<7 | 14>(14)
+  const [data, setData] = useState<LedgerResponse | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [savingCap, setSavingCap] = useState(false)
+
+  const load = (d: 7 | 14) => {
+    setLoading(true)
+    getLedger(d)
+      .then(setData)
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    load(days)
+  }, [days])
+
+  const changeCap = async (cap: number) => {
+    setSavingCap(true)
+    try {
+      await updateSettings({ nudge_cap: cap })
+      await load(days)
+      await onPlanDataChanged()
+    } finally {
+      setSavingCap(false)
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-4xl font-bold text-ink">{t.ledger.title}</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted sm:text-base">{t.ledger.subtitle}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex rounded-pill border border-line bg-white p-1">
+            {([7, 14] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={days === d}
+                onClick={() => setDays(d)}
+                className={`min-h-[44px] rounded-pill px-4 text-sm font-semibold transition ${
+                  days === d ? 'bg-forest text-offwhite' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {d === 7 ? t.ledger.days7 : t.ledger.days14}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {loading && !data && (
+        <div className="py-16 text-center text-muted">{t.common.loading}</div>
+      )}
+
+      {data && (
+        <>
+          {/* Controls & Gap */}
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <div className="rounded-card border border-line bg-white p-6">
+              <div className="text-sm font-semibold text-muted">{t.ledger.nudgeCap}</div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {CAP_OPTIONS.map((cap) => {
+                  const active = Math.abs(data.nudge_cap - cap) < 1e-4
+                  return (
+                    <button
+                      key={cap}
+                      type="button"
+                      disabled={savingCap}
+                      aria-pressed={active}
+                      onClick={() => changeCap(cap)}
+                      className={`min-h-[44px] rounded-pill px-4 text-sm font-semibold transition ${
+                        active
+                          ? 'bg-forest text-offwhite'
+                          : 'border border-line bg-cardbg text-ink hover:border-forest'
+                      }`}
+                    >
+                      {cap.toFixed(2)}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-card border border-line bg-white p-6">
+              <div>
+                <div className="text-sm font-semibold text-muted">{t.ledger.fairnessGap}</div>
+                <div className="mt-1 font-display text-4xl font-bold text-ink">
+                  {Math.round(data.fairness_gap * 100)} pts
+                </div>
+              </div>
+              <div className="text-right text-xs text-muted">
+                {data.days}d window
+              </div>
+            </div>
+          </div>
+
+          {/* 6 Pots */}
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+            {data.pots.map((pot) => {
+              const pct = Math.min(100, Math.round(pot.received_ratio * 100))
+              const isLow = pot.received_ratio < 0.65
+              const fillCol = isLow ? '#E8B33A' : '#0B6E79'
+              return (
+                <div
+                  key={pot.plot_id}
+                  className="flex flex-col items-center rounded-card border border-line bg-white p-5 text-center"
+                >
+                  <div className="font-display text-lg font-bold text-ink">
+                    {pot.plot_id} · {pot.farmer}
+                  </div>
+                  {/* Pot SVG Gauge */}
+                  <svg viewBox="0 0 100 110" className="my-3 h-28 w-24" aria-hidden="true">
+                    <defs>
+                      <clipPath id={`pot-${pot.plot_id}`}>
+                        <path d="M22,22 L78,22 L84,48 C86,80 74,98 50,98 C26,98 14,80 16,48 Z" />
+                      </clipPath>
+                    </defs>
+                    <path
+                      d="M22,22 L78,22 L84,48 C86,80 74,98 50,98 C26,98 14,80 16,48 Z"
+                      fill="#E9EEE6"
+                      stroke="#DDE3DA"
+                      strokeWidth="2"
+                    />
+                    <rect
+                      x="10"
+                      y={98 - (76 * pct) / 100}
+                      width="80"
+                      height={(76 * pct) / 100 + 5}
+                      fill={fillCol}
+                      clipPath={`url(#pot-${pot.plot_id})`}
+                    />
+                    <rect x="18" y="14" width="64" height="10" rx="4" fill="#123D2B" />
+                  </svg>
+                  <div className="font-display text-2xl font-bold text-ink">{pct}%</div>
+                  <div className="text-xs text-muted">{t.ledger.received}</div>
+                  {pot.nudge > 0.001 && (
+                    <span className="mt-2 rounded-pill bg-turmeric/25 px-3 py-0.5 text-xs font-semibold text-ink">
+                      {t.ledger.nudge} +{pot.nudge.toFixed(2)}
+                    </span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+
+          {/* 14-day ratio strip */}
+          <div className="mt-8 rounded-card border border-line bg-white p-6">
+            <h2 className="font-display text-xl font-bold text-ink">{t.ledger.stripTitle}</h2>
+            <div className="mt-4 overflow-x-auto">
+              <div className="inline-flex min-w-full flex-col gap-2">
+                {data.pots.map((pot) => (
+                  <div key={pot.plot_id} className="flex items-center gap-2">
+                    <span className="w-24 shrink-0 text-xs font-semibold text-ink">
+                      {pot.plot_id} {pot.farmer}
+                    </span>
+                    <div className="flex flex-1 gap-1">
+                      {data.daily_strip.map((day) => {
+                        const r = day.ratios[pot.plot_id] ?? 1
+                        const bg =
+                          r >= 0.85
+                            ? 'bg-tealwater'
+                            : r >= 0.65
+                              ? 'bg-turmeric'
+                              : 'bg-clayred'
+                        return (
+                          <div
+                            key={day.date}
+                            title={`${day.date}: ${Math.round(r * 100)}%`}
+                            className={`h-6 flex-1 min-w-[16px] rounded ${bg}`}
+                          />
+                        )
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Benchmark placeholder (Step 8) */}
+          <div className="mt-8 rounded-card border border-dashed border-line bg-cardbg p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="font-display text-xl font-bold text-ink">
+                  {t.ledger.benchmarkTitle}
+                </h2>
+                <p className="mt-1 text-sm text-muted">{t.ledger.benchmarkEmpty}</p>
+              </div>
+              <button
+                type="button"
+                disabled
+                className="min-h-[44px] cursor-not-allowed rounded-pill bg-line px-5 text-sm font-semibold text-muted"
+              >
+                {t.ledger.runBenchmark}
+              </button>
+            </div>
+          </div>
+
+          {/* Delivery Log */}
+          <div className="mt-8 rounded-card border border-line bg-white p-6">
+            <h2 className="font-display text-xl font-bold text-ink">{t.ledger.logTitle}</h2>
+            <div className="mt-4 max-h-80 overflow-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-line text-xs uppercase text-muted">
+                  <tr>
+                    <th className="py-2 pr-4">{t.ledger.date}</th>
+                    <th className="py-2 pr-4">{t.ledger.plot}</th>
+                    <th className="py-2 pr-4 text-right">{t.ledger.requested}</th>
+                    <th className="py-2 pr-4 text-right">{t.ledger.allocated}</th>
+                    <th className="py-2 pr-4 text-right">{t.ledger.delivered}</th>
+                    <th className="py-2">{t.ledger.note}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line/60">
+                  {data.deliveries.slice(0, 30).map((d, idx) => (
+                    <tr key={idx}>
+                      <td className="py-2 pr-4 text-muted">{d.date}</td>
+                      <td className="py-2 pr-4 font-semibold">{d.plot_id}</td>
+                      <td className="py-2 pr-4 text-right">{formatLitres(d.requested_L)} L</td>
+                      <td className="py-2 pr-4 text-right">{formatLitres(d.allocated_L)} L</td>
+                      <td className="py-2 pr-4 text-right font-semibold">
+                        {formatLitres(d.delivered_L)} L
+                      </td>
+                      <td className="py-2 text-xs text-muted">{d.note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

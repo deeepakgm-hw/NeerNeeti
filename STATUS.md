@@ -1,14 +1,11 @@
 # NeerNeeti Status
 
 ## Current Step
-Step 5: PowerPulse replanning, changed chips, receipts, and tests complete.
+Step 6: Fairness Ledger, Field Update, Farmer View, and Share Card complete.
 
 ## What is done
-- Step 1: Scaffolded `backend/` (FastAPI + venv), `frontend/` (React + Vite + Tailwind + assets), `scripts.ps1`, `README.md`.
-- Step 2: Implemented pure-Python engine in `backend/app/engine/` (`crops.py`, `waterbalance.py`, `needscore.py`, `ledger.py`, `allocator.py`, `scheduler.py`, `seed_village.py`) and 7 invariant tests.
-- Step 3: Implemented `soil_input.py`, `explain.py` + `explain_kn.json`, `replan.py`, `weather.py`, `db.py`, `seed.py`, `schemas.py`, all REST endpoints in `main.py`, and `tests/test_api.py`.
-- Step 4: Built global EN/ಕನ್ನಡ i18n, typed API client, `TopNav`, `WaterClock` SVG, `TurnList`, `NeedScoreBreakdown`, `SabhaLoop`, and `Dashboard` page.
-- Step 5: Refined `replan.py` (preserving pre-event deliveries and active power-window arcs), added `tests/test_replan.py` (15/15 pytest tests passing), wired Dashboard scenario toggles (`Normal supply`, `30% less water`, `Power cut to 08:30`), `"Replanned at HH:MM"` status note, `"Changed:"` chips, and PowerPulse receipts list.
+- Step 1–5: Scaffold, pure-Python engine, FastAPI + SQLite + Weather, Dashboard + Water Clock + i18n, PowerPulse replanning.
+- Step 6: Built `Ledger.tsx` (6 pot SVG gauges, 7/14d toggle, daily ratio strip, nudge cap selector `0 / 0.04 / 0.08 / 0.15`, delivery log, empty benchmark state), `FieldUpdate.tsx` (Touch-the-soil mobile cards + optional probe %), `FarmerView.tsx` (mobile turn card, window strip, WhyThisTurn, attendance/swap actions), and `ShareCard.tsx` (bilingual WhatsApp card + Canvas PNG export). Added `test_nudge_cap_change_updates_next_plan` (16/16 pytest tests passing, `npm run build` passing).
 
 ## How to run
 - Backend: `.\scripts.ps1 backend` (or `cd backend && .\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8001`)
@@ -16,4 +13,4 @@ Step 5: PowerPulse replanning, changed chips, receipts, and tests complete.
 - Tests: `.\scripts.ps1 test`
 
 ## What is next
-- Step 6: Build Fairness Ledger, Field Update (Touch the soil), Farmer View, and Share Card (with PNG download).
+- Step 7: Build Sabha Mode (lanes, 6 farmer vote buttons, quorum lock, concern log, confirm → Deliver logging form) and show confirmed status in Farmer View.
