@@ -13,6 +13,7 @@ export function TopNav({ route, onNavigate, onHero = false }: TopNavProps) {
 
   const links: { key: RouteKey; label: string }[] = [
     { key: 'dashboard', label: t.nav.dashboard },
+    { key: 'map', label: t.nav.map },
     { key: 'ledger', label: t.nav.ledger },
     { key: 'field', label: t.nav.field },
     { key: 'farmer', label: t.nav.farmer },
