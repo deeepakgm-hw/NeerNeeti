@@ -50,13 +50,13 @@ export function SabhaMode({ plan, onPlanConfirmed, onDeliveriesLogged }: SabhaMo
     setConcerns(initialConcerns)
     setDeliveredMap(initialDeliv)
     setDeliverSaved(false)
-  }, [plan?.id])
+  }, [plan?.id, plan?.votes])
 
   if (!plan) {
     return <div className="py-16 text-center text-muted">{t.common.loading}</div>
   }
 
-  const quorum = plan.quorum ?? 4
+  const quorum = plan.quorum ?? Math.floor(plan.plots.length / 2) + 1
   const agreeCount = plan.plots.filter((p) => votes[p.id] === 'agree').length
   const concernPlots = plan.plots.filter((p) => votes[p.id] === 'concern')
   const unlocked = agreeCount >= quorum
