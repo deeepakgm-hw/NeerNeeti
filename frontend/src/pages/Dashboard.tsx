@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import heroImg from '../assets/2e3b901b0c8f32292eba9e42c31f152b.jpg'
-import { resetDemo, type PlanResponse } from '../api/client'
+import { resetDemo, updateSettings, type PlanResponse } from '../api/client'
 import { NeedScoreBreakdown } from '../components/NeedScoreBreakdown'
 import { SabhaLoop } from '../components/SabhaLoop'
 import { ScenarioToggle, type ScenarioKey } from '../components/ScenarioToggle'
@@ -37,10 +37,25 @@ export function Dashboard({
 }: DashboardProps) {
   const { lang, t } = useI18n()
   const [resetting, setResetting] = useState(false)
+  const [togglingShield, setTogglingShield] = useState(false)
   const [resetError, setResetError] = useState<string | null>(null)
   const [selectedPlotId, setSelectedPlotId] = useState<string>('A')
 
   const error = resetError ?? replanError ?? loadError
+
+  const handleToggleShield = async () => {
+    if (!plan) return
+    setTogglingShield(true)
+    setResetError(null)
+    try {
+      await updateSettings({ tail_end_shield: !plan.tail_end_shield })
+      onRetry()
+    } catch (err) {
+      setResetError(err instanceof Error ? err.message : t.common.error)
+    } finally {
+      setTogglingShield(false)
+    }
+  }
 
   const handleReset = async () => {
     setResetting(true)
@@ -190,6 +205,26 @@ export function Dashboard({
                 : t.hero.draftNote}
             </p>
 
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                aria-pressed={Boolean(plan.tail_end_shield)}
+                disabled={togglingShield}
+                onClick={handleToggleShield}
+                className={`min-h-[44px] rounded-pill px-5 text-xs font-semibold transition ${
+                  plan.tail_end_shield
+                    ? 'bg-tealwater text-white'
+                    : 'border border-line bg-cardbg text-ink hover:border-forest'
+                }`}
+              >
+                {t.turns.tailEndShield}:{' '}
+                {plan.tail_end_shield ? t.turns.tailEndShieldOn : t.turns.tailEndShieldOff}
+              </button>
+              {plan.tail_end_shield && (
+                <span className="text-xs text-muted">{t.turns.tailEndNote}</span>
+              )}
+            </div>
+
             <div className="mt-8 grid items-start gap-8 lg:grid-cols-12">
               <div className="min-w-0 lg:col-span-5">
                 <WaterClock
@@ -206,6 +241,7 @@ export function Dashboard({
                 <TurnList
                   plots={plan.plots}
                   receipts={plan.receipts}
+                  tailEndShield={Boolean(plan.tail_end_shield)}
                   selectedPlotId={selectedPlotId}
                   onSelectPlot={setSelectedPlotId}
                 />
