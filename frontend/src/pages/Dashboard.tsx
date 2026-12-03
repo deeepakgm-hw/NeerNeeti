@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import heroImg from '../assets/farmland-hero.jpg'
 import { resetDemo, updateSettings, type AuthUser, type PlanResponse } from '../api/client'
 import { NeedScoreBreakdown } from '../components/NeedScoreBreakdown'
 import { OverviewStrip } from '../components/OverviewStrip'
@@ -96,45 +95,33 @@ export function Dashboard({
 
   return (
     <div className="min-h-screen bg-[#F7F5EF] text-[#16241F]">
-      {/* Hero */}
-      <section
-        className="relative mx-4 mt-4 overflow-hidden rounded-[18px] bg-forest text-offwhite sm:mx-8 sm:mt-6"
-        style={{
-          backgroundImage: `linear-gradient(90deg, rgba(22,36,31,0.94) 0%, rgba(22,36,31,0.78) 50%, rgba(22,36,31,0.28) 90%), url(${heroImg})`,
-          backgroundPosition: 'center 65%',
-          backgroundSize: 'cover',
-        }}
-      >
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-end justify-between gap-8 px-5 pb-10 pt-8 sm:px-8 sm:pt-12">
-          <div className="max-w-2xl">
-            <h1 className="font-display text-4xl font-extrabold leading-[1.03] sm:text-6xl">
-              {t.hero.title}
-            </h1>
-            <p className="mt-5 max-w-xl text-base text-offwhite/85 sm:text-lg">
-              {t.hero.subtitle}
-            </p>
-          </div>
+      {route === 'dashboard' && <OverviewStrip plan={plan} onNavigate={onNavigate} />}
 
-          <div className="flex flex-col items-start gap-2 sm:items-end">
-            <ScenarioToggle
-              scenario={scenario}
-              disabled={replanning || !plan}
-              onPick={onPickScenario}
-              variant="hero"
-            />
+      {/* NeerNeeti Water Management Section */}
+      <section className="mx-auto mt-6 max-w-[1240px] px-4 sm:px-8">
+        <div className="rounded-xl border border-[#E6E3DB] bg-[#FAF9F5] p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#1D8374]">
+                NEERNEETI · WATER INTELLIGENCE
+              </span>
+              <h1 className="mt-0.5 font-display text-2xl font-bold text-[#16241F] sm:text-3xl">
+                {t.hero.title}
+              </h1>
+              <p className="mt-1 max-w-2xl text-xs text-[#737167] sm:text-sm">
+                {t.hero.subtitle}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <ScenarioToggle
+                scenario={scenario}
+                disabled={replanning || !plan}
+                onPick={onPickScenario}
+              />
+            </div>
           </div>
-        </div>
-
-        <div
-          aria-hidden="true"
-          className="pointer-events-none select-none whitespace-nowrap pl-6 font-display text-[120px] font-extrabold leading-[0.8] text-offwhite/10 sm:text-[240px] lg:text-[300px]"
-        >
-          {t.brand}
         </div>
       </section>
-
-      {/* Honesty / Sample data notice */}
-      {route === 'dashboard' && <OverviewStrip plan={plan} onNavigate={onNavigate} />}
 
       <div className="mx-auto mt-6 max-w-[1240px] px-4 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-cardbg px-4 py-2.5 text-xs text-muted">
