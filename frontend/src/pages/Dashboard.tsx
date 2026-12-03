@@ -2,6 +2,7 @@ import { useState } from 'react'
 import heroImg from '../assets/farmland-hero.jpg'
 import { resetDemo, updateSettings, type AuthUser, type PlanResponse } from '../api/client'
 import { NeedScoreBreakdown } from '../components/NeedScoreBreakdown'
+import { OverviewStrip } from '../components/OverviewStrip'
 import { SabhaLoop } from '../components/SabhaLoop'
 import { ScenarioToggle, type ScenarioKey } from '../components/ScenarioToggle'
 import { TopNav, type RouteKey } from '../components/TopNav'
@@ -135,6 +136,8 @@ export function Dashboard({
       </section>
 
       {/* Honesty / Sample data notice */}
+      {route === 'dashboard' && <OverviewStrip plan={plan} onNavigate={onNavigate} />}
+
       <div className="mx-auto mt-6 max-w-[1240px] px-4 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-cardbg px-4 py-2.5 text-xs text-muted">
           <span>{t.honesty.sampleBanner}</span>
