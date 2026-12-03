@@ -10,7 +10,7 @@ export function RituClimate({ plan }: RituClimateProps) {
   const et0 = plan?.et0_today_mm ?? null
   const rain = plan?.rain_next_48h_mm ?? null
   const source = plan?.weather_source ?? 'offline_sample'
-  const isSample = source !== 'open-meteo'
+  const isSample = source !== 'live'
 
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-8">
