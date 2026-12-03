@@ -11,12 +11,15 @@ backend/app/data/
 backend/data/
 
 # Node
-frontend/node_modules/
+node_modules/
+**/node_modules/
 frontend/dist/
+**/dist/
 frontend/test-results/
 frontend/playwright-report/
 /package-lock.json
 
 # Environment & logs
 .env
+**/.env
 *.log
