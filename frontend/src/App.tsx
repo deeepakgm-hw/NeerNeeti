@@ -6,12 +6,27 @@ import { Dashboard } from './pages/Dashboard'
 import { About } from './pages/About'
 import { FarmerView } from './pages/FarmerView'
 import { FieldUpdate } from './pages/FieldUpdate'
+import { LandMap } from './pages/LandMap'
 import { Ledger } from './pages/Ledger'
 import { SabhaMode } from './pages/SabhaMode'
 import { ShareCard } from './pages/ShareCard'
 
+function initialRouteFromPath(): RouteKey {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+  if (path === '/map') return 'map'
+  return 'dashboard'
+}
+
 export default function App() {
-  const [route, setRoute] = useState<RouteKey>('dashboard')
+  const [route, setRoute] = useState<RouteKey>(initialRouteFromPath)
+
+  const navigate = (next: RouteKey) => {
+    setRoute(next)
+    const targetPath = next === 'map' ? '/map' : '/'
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath)
+    }
+  }
   const [basePlan, setBasePlan] = useState<PlanResponse | null>(null)
   const [plan, setPlan] = useState<PlanResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -40,7 +55,7 @@ export default function App() {
     return (
       <Dashboard
         route={route}
-        onNavigate={setRoute}
+        onNavigate={navigate}
         basePlan={basePlan}
         plan={plan}
         setPlan={setPlan}
@@ -54,15 +69,16 @@ export default function App() {
   return (
     <div className="min-h-screen bg-offwhite text-ink">
       <div className="bg-forest">
-        <TopNav route={route} onNavigate={setRoute} />
+        <TopNav route={route} onNavigate={navigate} />
       </div>
       <main>
+        {route === 'map' && <LandMap plan={plan} />}
         {route === 'ledger' && <Ledger onPlanDataChanged={refreshPlan} />}
         {route === 'field' && (
           <FieldUpdate
             plots={plan?.plots ?? []}
             onPlanDataChanged={refreshPlan}
-            onGoDashboard={() => setRoute('dashboard')}
+            onGoDashboard={() => navigate('dashboard')}
           />
         )}
         {route === 'farmer' && <FarmerView plan={plan} />}
