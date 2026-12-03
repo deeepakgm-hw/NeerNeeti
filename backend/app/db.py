@@ -164,6 +164,147 @@ def init_db(conn: sqlite3.Connection) -> None:
             entry_hash TEXT NOT NULL,
             created_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS borewell_sources (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            lat REAL,
+            lng REAL,
+            capacity_lpm REAL NOT NULL DEFAULT 300.0,
+            stock_L REAL NOT NULL DEFAULT 108000.0,
+            windows_json TEXT NOT NULL DEFAULT '[[360,600],[1080,1200]]',
+            is_capacity_known INTEGER NOT NULL DEFAULT 1,
+            created_by_farmer_id TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS borewell_groups (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            location_label TEXT DEFAULT '',
+            source_id TEXT NOT NULL,
+            coordinator_farmer_id TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'accepting',
+            rules_json TEXT NOT NULL DEFAULT '{}',
+            max_members INTEGER NOT NULL DEFAULT 50,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS borewell_memberships (
+            id TEXT PRIMARY KEY,
+            group_id TEXT NOT NULL,
+            farmer_id TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT 'member',
+            status TEXT NOT NULL DEFAULT 'active',
+            joined_at TEXT NOT NULL,
+            left_at TEXT,
+            UNIQUE(group_id, farmer_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS group_invitations (
+            id TEXT PRIMARY KEY,
+            group_id TEXT NOT NULL,
+            token_hash TEXT NOT NULL UNIQUE,
+            created_by_farmer_id TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            max_uses INTEGER NOT NULL DEFAULT 25,
+            uses_count INTEGER NOT NULL DEFAULT 0,
+            revoked_at TEXT,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS join_requests (
+            id TEXT PRIMARY KEY,
+            group_id TEXT NOT NULL,
+            farmer_id TEXT NOT NULL,
+            parcel_id TEXT NOT NULL,
+            invitation_id TEXT,
+            status TEXT NOT NULL DEFAULT 'pending',
+            reason TEXT DEFAULT '',
+            reviewed_by_farmer_id TEXT,
+            created_at TEXT NOT NULL,
+            reviewed_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS group_parcel_associations (
+            id TEXT PRIMARY KEY,
+            group_id TEXT NOT NULL,
+            farmer_id TEXT NOT NULL,
+            parcel_id TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            associated_at TEXT NOT NULL,
+            UNIQUE(group_id, parcel_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS sharing_sessions (
+            id TEXT PRIMARY KEY,
+            group_id TEXT NOT NULL,
+            started_by_farmer_id TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            snapshot_json TEXT NOT NULL,
+            readiness_json TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            ended_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS allocation_runs (
+            id TEXT PRIMARY KEY,
+            group_id TEXT NOT NULL,
+            session_id TEXT NOT NULL,
+            plan_id INTEGER,
+            plan_json TEXT NOT NULL,
+            created_by_farmer_id TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS group_events (
+            id TEXT PRIMARY KEY,
+            group_id TEXT NOT NULL,
+            actor_farmer_id TEXT NOT NULL,
+            event_type TEXT NOT NULL,
+            summary TEXT NOT NULL,
+            payload_json TEXT NOT NULL DEFAULT '{}',
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS sabha_sessions (
+            id TEXT PRIMARY KEY,
+            group_id TEXT NOT NULL,
+            allocation_run_id TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            eligible_farmer_ids_json TEXT NOT NULL,
+            quorum_required INTEGER NOT NULL,
+            opened_by_farmer_id TEXT NOT NULL,
+            opened_at TEXT NOT NULL,
+            confirmed_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS sabha_votes (
+            id TEXT PRIMARY KEY,
+            sabha_session_id TEXT NOT NULL,
+            farmer_id TEXT NOT NULL,
+            vote TEXT NOT NULL,
+            concern TEXT DEFAULT '',
+            created_at TEXT NOT NULL,
+            UNIQUE(sabha_session_id, farmer_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS allocation_receipts (
+            id TEXT PRIMARY KEY,
+            group_id TEXT NOT NULL,
+            session_id TEXT NOT NULL,
+            allocation_run_id TEXT NOT NULL,
+            farmer_id TEXT NOT NULL,
+            parcel_id TEXT NOT NULL,
+            recommended_L REAL NOT NULL,
+            allocated_L REAL NOT NULL,
+            reported_delivered_L REAL,
+            measured_delivered_L REAL,
+            prev_hash TEXT NOT NULL,
+            entry_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
         """
     )
 
