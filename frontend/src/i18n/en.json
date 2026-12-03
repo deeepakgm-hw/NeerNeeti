@@ -323,5 +323,29 @@
     "unmappedBadge": "Location not mapped",
     "voteAgree": "Agree to plan",
     "voteConcern": "Raise concern"
+  },
+  "vm": {
+    "brand": "Vasudha Mithra",
+    "brandKn": "ವಸುಧಾ ಮಿತ್ರ",
+    "tagline": "Your Land. Your Farm. Your Future.",
+    "nav": {
+      "overview": "Overview",
+      "land": "My Land",
+      "soil": "Soil Intelligence",
+      "crops": "Crop Intelligence",
+      "water": "Water Management",
+      "climate": "Climate Intelligence",
+      "services": "Farmer Services",
+      "reports": "Reports",
+      "settings": "Settings"
+    },
+    "modules": {
+      "bhoomi": { "code": "Bhoomi", "kn": "ಭೂಮಿ", "title": "Land Intelligence", "desc": "Land parcels, GIS boundaries, and SIH land-record OCR & verification bridge." },
+      "mrida": { "code": "Mrida", "kn": "ಮೃದಾ", "title": "Soil Intelligence", "desc": "Soil types, root-zone depletion, hand-feel checks, and experimental photo assist." },
+      "fasal": { "code": "Fasal", "kn": "ಫಸಲ್", "title": "Crop Intelligence", "desc": "Crop profiles, growth stages, Kc demand, and NeedScore urgency." },
+      "neerneeti": { "code": "NeerNeeti", "kn": "ನೀರುನೀತಿ", "title": "Water Management", "desc": "Shared-borewell allocation, Water Clock, Tail-End Shield, Lifeline Rule & Sabha." },
+      "ritu": { "code": "Ritu", "kn": "ಋತು", "title": "Climate Intelligence", "desc": "ET0, 48-hour rainfall forecast context, and heat/drought awareness." },
+      "sahay": { "code": "Sahay", "kn": "ಸಹಾಯ", "title": "Farmer Services", "desc": "Farmer directory, reports, share cards, and agricultural scheme information." }
+    }
   }
 }
