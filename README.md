@@ -1,86 +1,143 @@
-# VasudhaMithra
+# VasudhaMithra (ವಸುಧಾ ಮಿತ್ರ) · NeerNeeti
 
-> **Team Halfwave** · Code Rush 24-Hour Hackathon (GM University, Davangere · 3–4 Dec 2026) · AI for Agriculture & Smart Farming  
-> *(Formerly called **JalaSetu** in our Phase 1 abstract.)*
+> **Your Land. Your Farm. Your Future.**  
+> **Team Halfwave** · Unified Agricultural Intelligence, Land Governance & Shared-Borewell Water Network
 
-## What it is
-Six farmers share one borewell. Today they use fixed turns. **NeerNeeti** is a decision-support tool for the farmer group's coordinator:
-- **NeedScore**: estimates each plot's urgency from soil moisture depletion, crop stage sensitivity, crop water demand (ETc), 48-hour rain forecast, and days since last irrigation, with a data-confidence flag (`High` / `Medium` / `Low`).
-- **Two-stage OR-Tools GLOP Allocator & Scheduler**: splits available water fairly and schedules turns into pump power windows.
-- **FairShare Ledger**: tracks requested vs. delivered water over 7 or 14 days and applies a small, capped nudge (never ranking a non-critical plot above a Critical plot).
-- **PowerPulse Replanner**: replans remaining water and windows on shortages, power cuts, or pump derates, emitting before/after receipts.
-- **WhyThisTurn**: explains every turn in English and Kannada (`needs native review`).
-- **Sabha Mode**: group review with 4-of-6 quorum voting, concern logging, and delivery logging.
-- **Land Map ("Jala-Naksha" / ಜಲನಕ್ಷೆ)**: interactive Leaflet map showing the shared borewell, 6 tier-coloured plot polygons, animated channel flow along the 24-hour time slider, `"Far from borewell"` distance flags, `"Set borewell here"` relocation, `"Draw field"` bonus tool, and an automatic offline CSS-grid fallback when OpenStreetMap tiles are unavailable.
-- **Soil Photo Assist**: optional visual moisture estimation from root-zone photos (calibrated image analysis, Tier A). Suggests Dry/Moist/Wet with confidence; coordinator confirms or overrides. Photos stay on this machine, EXIF stripped.
-- **Perennial Lifeline**: lets the group set an illustrative minimum water share for perennial crops; the Dashboard shows the resulting allocation.
-- **Farmer login and live sync**: supports local farmer/coordinator sessions, farmer onboarding, and real-time updates across connected clients.
+VasudhaMithra connects **verified land identity** (Bhoomi) with **soil intelligence** (Mrida), **crop planning** (Fasal), **real-time shared water allocation** (NeerNeeti), **climate awareness** (Ritu), and **farmer assistance** (Sahay) in one unified platform.
 
-## Clone and install (Windows PowerShell)
+---
 
-Prerequisites: Python with `venv` and `pip`, Node.js, npm, and Git.
+## 1. System Architecture Diagram
 
+```mermaid
+flowchart TB
+    subgraph Client["Frontend (React 19 · Vite 8 · Tailwind v4 · Leaflet)"]
+        LP["Public Landing Page (/)"]
+        AUTH["SIH Login & Biometric Check (/login)"]
+        INV["Invitation Join Preview (/join-borewell/:token)"]
+        DASH["Unified Dashboard (/app)"]
+        M1["Bhoomi · Land & GIS"]
+        M2["Mrida · Soil Intelligence"]
+        M3["Fasal · Crop Intelligence"]
+        M4["NeerNeeti · Water, Map, Sabha, FairShare"]
+        M5["Ritu · Climate & ET0"]
+        M6["Sahay · Notifications, Reports & Voice"]
+    end
+
+    subgraph Proxy["Vite Dev / Reverse Proxy"]
+        P1["/neerneeti-api/* -> :8005/api/*"]
+        P2["/neerneeti-ws -> ws://:8005/ws"]
+        P3["API Gateway -> :8000/*"]
+    end
+
+    subgraph GW["VasudhaMithra API Gateway (FastAPI :8000)"]
+        OCR["Multi-script OCR & Field Extractor"]
+        GIS["Spatial Consistency & Bhuvan/OSM GIS"]
+        VER["Verification Desk & QR Public Verify"]
+        SIH_AUTH["SMS OTP · Google SSO · OpenCV Face Check"]
+    end
+
+    subgraph NN["NeerNeeti Engine & Network (FastAPI :8005)"]
+        GRP["Borewell Groups & SHA-256 Invitations"]
+        OR["OR-Tools GLOP Allocator + NeedScore + Tail-End Shield"]
+        SAB["Sabha Quorum & FairShare Hash-Chain"]
+        AGRI["Mrida · Fasal · Ritu · Sahay Routers"]
+        WS["Authenticated Group-Scoped WebSockets"]
+    end
+
+    subgraph DB["Persistence"]
+        SQL["SQLite WAL / PostgreSQL + PostGIS"]
+        WAPI["Open-Meteo Weather API (with Cache & Fallback)"]
+    end
+
+    LP --> AUTH --> DASH
+    INV --> GRP
+    DASH --> M1 & M2 & M3 & M4 & M5 & M6
+    M1 --> P3 --> GW
+    M2 & M3 & M4 & M5 & M6 --> P1 --> NN
+    M4 <--> P2 <--> WS
+    GW --> SQL
+    NN --> SQL
+    AGRI --> WAPI
+```
+
+---
+
+## 2. End-to-End Product Flow
+
+```mermaid
+flowchart LR
+    A["Public Landing (/)"] --> B["SIH Login (/login)"]
+    B --> C["Upload Land Record (Bhoomi)"]
+    C --> D["OCR Extraction & GIS Check"]
+    D --> E["Admin / Officer Verification"]
+    E --> F["Auto-Sync Verified Parcels to NeerNeeti"]
+    F --> G["Create / Join Borewell Group (/join-borewell/:token)"]
+    G --> H["OR-Tools Water Allocation + Jala-Naksha Map"]
+    H --> I["Sabha Quorum Vote & Explicit Confirm"]
+    I --> J["SHA-256 FairShare Ledger & Delivery Receipts"]
+```
+
+---
+
+## 3. Six Connected Intelligence Modules
+
+| Module | Purpose | Key Capabilities |
+| :--- | :--- | :--- |
+| **A. Bhoomi** (Land) | Foundation land identity | Multi-script OCR (Kannada/English), human Verification Desk, GeoJSON parcel validation, SHA-256 audit log, public QR verify (`/verify`), Citizen Voice Query (`/ask`), and auto-sync into NeerNeeti (`POST /api/groups/sync-vasudha-records`). |
+| **B. Mrida** (Soil) | Soil health & observations | Farmer hand-feel observations (*Crumbles / Loose ball / Sticky*), lab soil profile entry (`pH`, `EC`, `OC`, `NPK` — never fabricated when missing), deterministic soil recommendations (`GET /api/agri/mrida/recommendations`), and clearly labelled *experimental* Dry/Wet photo calibration. |
+| **C. Fasal** (Crops) | Crop planning & water demand | Transparent crop suitability across `Ragi`, `Paddy`, `Maize`, `Tomato`, `Areca` using parcel area, soil type, and `Ritu` weather (`GET /api/agri/fasal/recommendations`), plus persistent crop plans (`crop_records`). |
+| **D. NeerNeeti** (Water) | Shared borewell coordination | Multi-farmer borewell groups, cryptographically random SHA-256-hashed invitations, OR-Tools allocation (`NeedScore`, `Tail-End Shield`, `Lifeline Rule`, `Water Clock`), PowerPulse shortage/power-cut replanning, Leaflet **Jala-Naksha** GIS map, **Sabha** voting (`floor(N/2)+1`), and **FairShare** SHA-256 ledger. **Principle:** *NeerNeeti recommends. The farmer group decides. It does not control pumps.* |
+| **E. Ritu** (Climate) | Weather & irrigation context | Live/cached `ET₀` (mm/day) and 48h rainfall forecast (`GET /api/agri/ritu/weather`) with explicit source provenance (`live` / `cache` / `sample`) and uncertainty disclaimer. |
+| **F. Sahay** (Assistance) | Reports & farmer support | Real-time group notifications, downloadable JSON Farm & Water Report (`GET /api/groups/my/report`), Citizen Voice Query, and verified `.gov.in` scheme links (PM-KISAN, Soil Health Card, PMFBY, Kisan Call Centre). |
+
+---
+
+## 4. Security, Privacy & Governance
+- **Authentication:** SIH SMS OTP & Google SSO (`vasudha_token`) bridged to persistent per-farmer SQLite sessions (`nn_session` bearer tokens).
+- **Authorization & Isolation:** Every group, parcel, soil, crop, and report endpoint verifies session ownership (`401` unauthenticated, `403` cross-farmer/non-member). Ownership checks run **before** geometry validation.
+- **Invitation Security:** Tokens use `secrets.token_urlsafe(24)` and are stored **only as SHA-256 hashes** (`token_hash`) with `expires_at`, `max_uses`, `revoked_at`, and sliding-window rate limiting. Public previews never expose phone numbers or land documents, and invitations always grant `member` role only.
+- **WebSocket Scoping:** `/ws?group_id=<id>&token=<session>` validates active group membership (`4401` / `4403`) before accepting subscriptions.
+- **Tamper-Evident Receipts:** `allocation_receipts` maintains a SHA-256 hash chain (`prev_hash` -> `entry_hash`) and separates `recommended_L`, `allocated_L`, `reported_delivered_L`, and `measured_delivered_L`.
+
+---
+
+## 5. Quickstart (Windows PowerShell)
+
+### Prerequisites
+- Python 3.11+ (`backend\.venv` recommended), Node.js 20+, npm
+
+### 1. Start NeerNeeti Backend (`:8005`)
 ```powershell
-git clone https://github.com/deeepakgm-hw/NeerNeeti.git
-cd NeerNeeti
+cd backend
+.\.venv\Scripts\uvicorn.exe app.main:app --port 8005
+```
 
-python -m venv backend\.venv
-.\backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+### 2. Start VasudhaMithra API Gateway (`:8000`) & Upload Portal (`:3000`)
+```powershell
+cd vasudhamithra\services\api-gateway\src
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
 
-cd frontend
+cd ..\..\..\frontend\upload-portal
 npm install
-cd ..
+npm run dev
 ```
 
-## How to run (Windows PowerShell)
+Open **`http://localhost:3000/`** (Public Landing Page -> Login -> Dashboard).
 
-Open two PowerShell windows at the repository root. Start the backend in the first window and leave it running:
+---
 
-```powershell
-.\scripts.ps1 backend
-```
+## 6. Verification & Test Evidence
+- **Backend Pytest (`cd backend && .\.venv\Scripts\pytest.exe -q`):** **60 passed**, `0` failed, `0` skipped (`103.09s`), covering:
+  - Core OR-Tools allocator, NeedScore, FairShare ledger, PowerPulse replanning, Sabha quorum, Bhoomi OCR/passbook, Soil Photo Assist.
+  - Multi-farmer community borewell lifecycle, variable farmer counts (`1, 2, 6, 10, 20`), invitation expiry/revocation/rate-limiting, duplicate vote prevention (`409`), group-scoped WebSocket auth (`4401`/`4403`).
+  - Independent security, SQLi, GIS polygon validation, Agri-Intelligence (`Mrida`, `Fasal`, `Ritu`, `Sahay`), and 8-thread concurrency tests (`test_final_readiness_audit.py`).
+- **Frontend Production Build (`npm run build`):** Passed (`vite v8.2.2`, exit code `0`).
 
-In the second window, start the frontend:
+---
 
-```powershell
-.\scripts.ps1 frontend
-```
-
-Open [http://localhost:5173](http://localhost:5173). To verify both services are responding, run:
-
-```powershell
-Invoke-RestMethod http://localhost:8001/api/health
-Invoke-WebRequest http://localhost:5173/ | Select-Object -ExpandProperty StatusCode
-```
-
-Run the backend tests from another PowerShell window at the repository root:
-
-```powershell
-.\scripts.ps1 test
-```
-
-## Demo path
-1. Open `http://localhost:5173/` (Dashboard) — inspect the 24h **Water Clock**, stat tiles, and turn list.
-2. Open **Field Update**, select a plot (e.g. `E Basavaraj`), tap **Crumbles / Dry**, and click **Save & refresh plan** — watch the plan update.
-3. Return to **Dashboard**, click a plot to expand its **WhyThisTurn** card and **NeedScore breakdown**, and toggle **EN / ಕನ್ನಡ**.
-4. Click **30% less water** in the hero — watch the Water Clock reshape, `"Changed:"` chips appear, and **PowerPulse receipts** render.
-5. Open **Fairness Ledger** — inspect the 6 **Fairness pots**, 14-day strip, nudge cap selector, and **30-day Benchmark** (`Simulation, not a field result`).
-6. Open **Sabha Mode** — collect 4 **Agrees**, click **Confirm plan**, and view the **Deliver** form.
-7. Open **Farmer View** (confirmed status) and **Share Card** (download PNG).
-8. Click **Reset demo data** anytime to restore the seeded Davangere village.
-9. Open **About & Limits** to review the tool's assumptions and limitations.
-
-## Honest limits
-- **Illustrative parameters**: Crop (`kc`, `p`, `root_m`, sensitivity), soil (`FC`, `WP`), and NeedScore weights are illustrative starting assumptions, **not agronomic advice**.
-- **Simulation, not field data**: Benchmark metrics come from a 30-day deterministic simulation (`seed=42`). We do not claim proven field water savings.
-- **Decision support only**: NeerNeeti recommends; the farmer group decides. It never controls pumps.
-- **Hand-feel approximation**: Touch-the-soil readings are approximate (`Medium` confidence).
-- **Kannada translations**: Marked `needs native review`.
-
-## Related work & credits
-We found no direct equivalent of this combination, and acknowledge the related work we build upon:
-- **ICAR Phule Irrigation Scheduler** (single-farm crop-aware scheduling)
-- **E-PAVAS (Maharashtra)** (water user association quotas, schedules, and complaints)
-- **Warabandi rotation** (fixed turn-based shared irrigation)
-- **FAO / USDA / ACIAR feel-and-appearance guides** (low-cost hand-feel soil moisture estimation)
-- **Open-Meteo** (free daily `et0_fao_evapotranspiration` and `precipitation_sum` forecast, cached locally with bundled sample fallback)
+## 7. Known Limitations & Honest Scope
+- **Experimental Soil Photo Assist:** Indicative Dry/Wet calibration only; does not replace laboratory soil testing or calibrated moisture sensors.
+- **External Weather Fallback:** Uses Open-Meteo when reachable and falls back to clearly labelled `cache` / `sample` data when offline.
+- **No Hardware Pump Control:** NeerNeeti generates schedules and decision records; farmers operate pumps manually.
+- **Official Cadastral Boundaries:** Farmer-entered or OSM-derived parcel geometries are distinguished from official government cadastral surveys.
