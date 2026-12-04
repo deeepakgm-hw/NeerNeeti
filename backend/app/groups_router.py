@@ -2176,3 +2176,143 @@ def sync_vasudha_verified_records(
         return {"synced_count": len(synced_ids), "parcel_ids": synced_ids, "group_id": target_gid}
     finally:
         conn.close()
+
+
+@router.post("/api/groups/seed-demo", status_code=201)
+def seed_demo_borewell_group(
+    user: dict[str, Any] = Depends(_require_auth_user),
+):
+    """Create a clearly-labelled synthetic Demo Borewell Group with mapped parcels, allocation, Sabha, and soil data."""
+    conn = get_connection()
+    try:
+        now = _now_iso()
+        # Check if user already has a Demo group
+        existing = conn.execute(
+            """
+            SELECT g.id FROM borewell_groups g
+            JOIN borewell_memberships bm ON bm.group_id = g.id
+            WHERE bm.farmer_id = ? AND bm.status = 'active' AND g.name LIKE '%(Demo)%'
+            LIMIT 1
+            """,
+            (user["farmer_id"],),
+        ).fetchone()
+        if existing:
+            return _build_group_detail(conn, existing["id"], user["farmer_id"])
+
+        # Create 2 synthetic neighbour farmers
+        demo_farmers = [
+            ("frm_demo_lakshmi", "Lakshmi (Demo)", "9000000101"),
+            ("frm_demo_basavaraj", "Basavaraj (Demo)", "9000000102"),
+        ]
+        for fid, fname, fphone in demo_farmers:
+            if not conn.execute("SELECT 1 FROM farmers WHERE id = ?", (fid,)).fetchone():
+                conn.execute(
+                    "INSERT INTO farmers (id, name, phone, pin_hash, role, status, notes, created_at) VALUES (?, ?, ?, ?, 'farmer', 'active', 'synthetic_demo', ?)",
+                    (fid, fname, fphone, hash_pin("demo1234"), now),
+                )
+
+        # Create source & group centered in Mandya/Davanagere farmland
+        src_id = f"src_{uuid.uuid4().hex[:10]}"
+        gid = f"grp_{uuid.uuid4().hex[:10]}"
+        conn.execute(
+            """
+            INSERT INTO borewell_sources (id, name, lat, lng, capacity_lpm, stock_L, windows_json, is_capacity_known, created_by_farmer_id, created_at)
+            VALUES (?, 'Shared Borewell 01 (Demo)', 12.5258, 76.8917, 300.0, 108000.0, '[[360,600],[1080,1200]]', 1, ?, ?)
+            """,
+            (src_id, user["farmer_id"], now),
+        )
+        conn.execute(
+            """
+            INSERT INTO borewell_groups (id, name, description, location_label, source_id, coordinator_farmer_id, status, rules_json, max_members, created_at)
+            VALUES (?, 'Green Valley Borewell Network (Demo)', 'Synthetic demo group for testing maps, allocation, Sabha, and soil intelligence.', 'Mandya, Karnataka', ?, ?, 'accepting', '{"tail_end_shield": true, "lifeline_pct": 0.15}', 30, ?)
+            """,
+            (gid, src_id, user["farmer_id"], now),
+        )
+
+        # Add coordinator + 2 demo members
+        for fid, role in [(user["farmer_id"], "coordinator"), ("frm_demo_lakshmi", "member"), ("frm_demo_basavaraj", "member")]:
+            conn.execute(
+                "INSERT INTO borewell_memberships (id, group_id, farmer_id, role, status, joined_at) VALUES (?, ?, ?, ?, 'active', ?)",
+                (f"mem_{uuid.uuid4().hex[:10]}", gid, fid, role, now),
+            )
+
+        demo_parcels = [
+            (
+                user["farmer_id"],
+                "Sy. 142/3A (Your Demo Plot)",
+                "ragi",
+                1.5,
+                "red_loam",
+                "mid",
+                [[[76.8913, 12.5255], [76.8919, 12.5255], [76.8919, 12.5260], [76.8913, 12.5260], [76.8913, 12.5255]]],
+            ),
+            (
+                "frm_demo_lakshmi",
+                "Sy. 142/4B (Demo)",
+                "paddy",
+                1.2,
+                "red_loam",
+                "mid",
+                [[[76.8922, 12.5259], [76.8928, 12.5259], [76.8928, 12.5264], [76.8922, 12.5264], [76.8922, 12.5259]]],
+            ),
+            (
+                "frm_demo_basavaraj",
+                "Sy. 143/1 (Tail-End Demo)",
+                "areca",
+                1.8,
+                "black_clay",
+                "development",
+                [[[76.8932, 12.5265], [76.8939, 12.5265], [76.8939, 12.5271], [76.8932, 12.5271], [76.8932, 12.5265]]],
+            ),
+        ]
+
+        user_parcel_id = None
+        for fid, pname, ckey, area, skey, stage, coords in demo_parcels:
+            pid = f"DEMO_{uuid.uuid4().hex[:8].upper()}"
+            if fid == user["farmer_id"]:
+                user_parcel_id = pid
+            ring = coords[0]
+            c_lng, c_lat = centroid_lnglat(ring)
+            dr_mm = round(compute_raw_mm(ckey, skey) * 0.6, 2)
+            conn.execute(
+                """
+                INSERT INTO plots (
+                    id, farmer, crop_key, area_acre, soil_key, stage, dr_mm,
+                    days_since_last_irrigation, input_source, reading_age_hours,
+                    updated_at, geometry, centroid_lat, centroid_lng, distance_m,
+                    conveyance_type, geometry_source, farmer_id, status, distance_source
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, 3, 'demo', 12, ?, ?, ?, ?, NULL, 'channel', 'demo', ?, 'active', 'geometry')
+                """,
+                (pid, pname, ckey, area, skey, stage, dr_mm, now, json.dumps({"type": "Polygon", "coordinates": coords}), c_lat, c_lng, fid),
+            )
+            conn.execute(
+                "INSERT INTO group_parcel_associations (id, group_id, farmer_id, parcel_id, status, associated_at) VALUES (?, ?, ?, ?, 'active', ?)",
+                (f"gpa_{uuid.uuid4().hex[:10]}", gid, fid, pid, now),
+            )
+
+        # Add a soil profile for user's demo parcel
+        if user_parcel_id:
+            conn.execute(
+                """
+                INSERT INTO soil_profiles (id, parcel_id, farmer_id, soil_type, soil_texture, test_date, ph, ec, organic_carbon, nitrogen, phosphorus, potassium, notes, source, created_at, updated_at)
+                VALUES (?, ?, ?, 'Red Loam', 'Sandy Clay Loam', ?, 6.6, 0.35, 0.62, 240.0, 14.0, 150.0, 'Simulated demo soil test profile', 'simulated_demo', ?, ?)
+                """,
+                (f"soil_{uuid.uuid4().hex[:10]}", user_parcel_id, user["farmer_id"], now[:10], now, now),
+            )
+
+        # Start sharing session & allocation + open Sabha
+        ses_id = f"ses_{uuid.uuid4().hex[:10]}"
+        conn.execute(
+            "INSERT INTO sharing_sessions (id, group_id, started_by_farmer_id, status, snapshot_json, readiness_json, started_at) VALUES (?, ?, ?, 'active', '{}', '{\"ready\":true}', ?)",
+            (ses_id, gid, user["farmer_id"], now),
+        )
+        run = _run_group_allocation(conn, gid, ses_id, user["farmer_id"], scenario="normal")
+        conn.execute(
+            "INSERT INTO sabha_sessions (id, group_id, allocation_run_id, status, eligible_farmer_ids_json, quorum_required, opened_by_farmer_id, opened_at) VALUES (?, ?, ?, 'open', ?, 2, ?, ?)",
+            (f"sab_{uuid.uuid4().hex[:10]}", gid, run["id"], json.dumps([user["farmer_id"], "frm_demo_lakshmi", "frm_demo_basavaraj"]), user["farmer_id"], now),
+        )
+        _record_group_event(conn, gid, user["farmer_id"], "demo_seeded", "Loaded synthetic demo borewell group with 3 mapped parcels")
+        return _build_group_detail(conn, gid, user["farmer_id"])
+    finally:
+        conn.close()
