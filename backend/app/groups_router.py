@@ -1700,15 +1700,6 @@ def update_my_parcel_geometry(
     user: dict[str, Any] = Depends(_require_auth_user),
 ):
     """Save GeoJSON polygon geometry for a farmer's own parcel and broadcast to linked groups."""
-    raw_ring = (req.geometry.get("coordinates") or [[]])[0]
-    ok, err, closed_ring = validate_polygon(raw_ring)
-    if not ok:
-        raise HTTPException(status_code=400, detail=f"Invalid GeoJSON polygon: {err}")
-
-    clean_geom = {"type": "Polygon", "coordinates": [closed_ring]}
-    c_lng, c_lat = centroid_lnglat(closed_ring)
-    now = _now_iso()
-
     conn = get_connection()
     try:
         owned = conn.execute(
@@ -1717,6 +1708,15 @@ def update_my_parcel_geometry(
         ).fetchone()
         if not owned:
             raise HTTPException(status_code=403, detail="You can only update geometry for your own parcel.")
+
+        raw_ring = (req.geometry.get("coordinates") or [[]])[0]
+        ok, err, closed_ring = validate_polygon(raw_ring)
+        if not ok:
+            raise HTTPException(status_code=400, detail=f"Invalid GeoJSON polygon: {err}")
+
+        clean_geom = {"type": "Polygon", "coordinates": [closed_ring]}
+        c_lng, c_lat = centroid_lnglat(closed_ring)
+        now = _now_iso()
 
         conn.execute(
             """
